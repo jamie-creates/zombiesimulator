@@ -6,7 +6,7 @@
 <main><header><h1>RIVERFALL</h1><div id=stock></div><select id=seasonStart aria-label="Starting season (restarts game)" title="Starting season • changing restarts the game"><option value="273">Autumn start</option><option value="0">Winter start</option><option value="90">Spring start</option><option value="181">Summer start</option></select><select id=limit aria-label="Duration"><option value=1000>1,000 days</option><option value=2000>2,000 days</option></select><select id=speed aria-label="Speed"><option value=.25>15 min/s</option><option value=1>1 hr/s</option><option value=6>6 hr/s</option><option value=24>1 day/s</option><option value=480>20 days/s</option></select><button id=play>▶ Start</button><button id=reset>Restart</button></header>
 <article><div><div id=scene><canvas id=map width=1280 height=800></canvas></div>
 <nav><button id=minus>−</button><button id=plus>+</button><button id=follow>Follow</button><button id=home>Neighborhood</button><button id=region>Region</button><button onclick="visit(104)">Downtown</button><button onclick="visit(124)">Stadiums</button><button onclick="visit(144)">SoDo</button><button id=startBlock>Bridlewood</button><button onclick="visit(72)">Rose Hill</button><button onclick="visit(110,true)">SR 520</button><button onclick="visit(150,true)">I-90</button><select id=places aria-label="Visited locations"></select><button id=names>Labels</button><button onclick="angle-=.4">↶</button><button onclick="angle+=.4">↷</button><button id=wide>⛶</button></nav>
-<div class=row id=cityStats></div><div class=panel style="margin-top:10px"><div class=row><small>CAMP RADIO</small><button id=radio>Radio</button><select id=station aria-label="Destination camp"></select><button id=walk>Walk</button><button id=car>Car</button><button id=arrival>View destination</button></div><p id=listen></p><div class=row><b id=dispatch></b><span id=campInfo></span><button id=campView>View camp</button></div><details><summary>Radio messages</summary><div id=bulletins></div></details></div><div id=help>Region → click any block to visit • Scroll or pinch to zoom • Drag past a street edge to visit an adjacent sector • Right-drag to orbit • Select a person to follow • Space to pause</div>
+<div class=row id=cityStats></div><div class=panel style="margin-top:10px"><div class=row><small>CAMP RADIO</small><button id=radio>Radio</button><select id=station aria-label="Destination camp"></select><button id=walk>Walk</button><button id=car>Car</button><button id=arrival>View destination</button></div><p id=listen></p><div class=row><small>TWO-WAY RADIO</small><select id=band aria-label="Channel"></select><select id=contact aria-label="Contact" style="max-width:230px"></select><button id=hail>Call</button></div><div id=traffic style="background:#151e30;color:#f6e8c2;padding:9px;margin:6px 0;max-height:85px;overflow:auto;line-height:1.5"></div><small>Roll call reaches everyone available. Other channels change operators every 8 hours. Each household monitors all four.</small><div class=row><b id=dispatch></b><span id=campInfo></span><button id=campView>View camp</button></div><details><summary>Radio messages</summary><div id=bulletins></div></details></div><div id=help>Region → click any block to visit • Scroll or pinch to zoom • Drag past a street edge to visit an adjacent sector • Right-drag to orbit • Select a person to follow • Space to pause</div>
 <div class=panel><small>HOUSEHOLD JOURNAL</small><div id=log></div><details><summary id=crisisTitle>Household crises</summary><div id=history></div></details></div></div>
 <aside><div id=group></div><h2 id=who></h2><div id=status></div><div id=kills></div><div id=needs></div><h3>ATTRIBUTES</h3><div id=traits></div><h3>TRUST · OUT OF 10</h3><div id=bonds style="max-height:165px;overflow:auto"></div><small>Higher trust makes nearby survivors more willing to share meals and give first aid.</small><h3>LOCAL SITES</h3><div id=local></div><h3>GIVE AN ORDER</h3><div id=actions class=row></div><h3>HOUSEHOLD</h3><div class=row><button id=lights></button><button id=quiet></button></div><p id=alert></p><div id=info style="margin-top:10px;color:#b9c5d5"></div></aside></article>
 <details><summary>How to play and how the simulation works</summary>
@@ -136,7 +136,7 @@ function reset(){
  createTown(previous);saveTown();makeCamp(51,'Marina');roster();update()
 }
 function createTown(previous){
- settings={camp:null,cars:1,radio:true,dropTime:-99,nextDrop:0,lights:true,quiet:false,stock:3,gear:0,history:[],cooldown:0};
+ settings={camp:null,cars:1,channel:0,calls:[[],[],[],[]],radio:true,dropTime:-99,nextDrop:0,lights:true,quiet:false,stock:3,gear:0,history:[],cooldown:0};
  seed=(worldSeed+block*7919)%2147483646+1;
  const pool=namePool.filter(n=>!previous.some(p=>p.name===n));
  const count=block===92?6:3+Math.floor(rng()*4);
@@ -345,7 +345,60 @@ function emergency(){
   for(let id of campIDs)towns.get(id).settings.nextDrop=t
  }
 }
+const channels=[
+ ['01 · Roll call','Who’s with you?',h=>h.people.filter(o=>!o.gone).map(o=>o.name).join(', ')+' here.'],
+ ['02 · Medical','Any injuries or kits?',h=>h.people.filter(o=>!o.gone&&o.hp<75).length+' hurt, '+h.people.filter(o=>!o.gone&&o.bite).length+' bitten. '+h.med+' kits left.'],
+ ['03 · Supplies','How are supplies?',h=>h.meals+' meals, '+h.food+' ingredients and '+h.fuel+' fuel left.'],
+ ['04 · Watch','Is it safe there?',h=>h.infected.length+' infected nearby.'+(frozen?' Frozen for now.':'')+(h.settings.camp?' '+h.settings.camp+' camp operating.':' No camp here.')]
+];
+function contacts(ch){
+ const list=[];
+ for(const [id,h] of towns){
+  if(id===block||!h.settings.radio)continue;
+  const duty=ch?operator(h,ch):null;
+  for(const q of h.people){
+   if(q.gone||q===h.bus||q.panic>t)continue;
+   // Everyone monitors roll call. Other channels have a designated operator per shift.
+   if(!ch||q===duty)list.push({id,h,q})
+  }
+ }
+ return list
+}
+function operator(h,ch){
+ const crew=h.people.filter(q=>!q.gone&&q!==h.bus&&q.panic<=t);
+ return crew[(ch-1+Math.floor(t/8))%crew.length]
+}
+function transmit(p,ch,uid){
+ if(end||!settings.radio||!p||p.gone||p===bus||p.panic>t)return;
+ const target=contacts(ch).find(o=>o.q.uid===uid);
+ if(!target)return;
+ const {id,h,q}=target, [,ask,reply]=channels[ch];
+ const entry='D'+day()+' '+clock()+' · '+p.name+' ('+code(block)+') → '+q.name+' ('+code(id)+') · '+ask+'<br><b style="color:#9de6cf">'+q.name+'</b> · '+reply(h);
+ for(const s of [settings,h.settings]){
+  const log=s.calls[ch];log.unshift(entry);if(log.length>8)log.pop()
+ }
+}
+let contactKey='';
+function channelUI(){
+ const ch=settings.channel, list=settings.radio?contacts(ch):[],p=people[sel];
+ const key=[block,ch,...list.map(o=>o.q.uid+':'+o.q.name)].join('/');
+ $('band').value=ch;$('band').disabled=!settings.radio;
+ if(key!==contactKey){
+  contactKey=key;
+  $('contact').innerHTML=list.map(({id,q})=>'<option value="'+q.uid+'">'+q.name+' · '+title(id)+'</option>').join('');
+  $('contact').value=list[0]?.q.uid??''
+ }
+ $('contact').disabled=!list.length;
+ $('hail').disabled=end||!list.length||p.gone||p===bus||p.panic>t;
+ $('hail').textContent='Call as '+p.name;
+ $('traffic').innerHTML=!settings.radio?'Radio off':(!list.length?'No one answering. Visit another neighborhood to find contacts.<br>':'')+
+ (settings.calls[ch].join('<hr>')||'No calls yet. '+channels[ch][1])
+}
+$('band').innerHTML=channels.map(([label],i)=>'<option value="'+i+'">'+label+'</option>').join('');
+$('band').onchange=()=>{settings.channel=+$('band').value;channelUI()};
+$('hail').onclick=()=>{transmit(people[sel],settings.channel,+$('contact').value);channelUI()};
 function radioUI(){
+ channelUI();
  if(rosterDirty){rosterDirty=false;roster()}
  const p=people[sel],stations=settings.radio?radioStations():[],key=[block,settings.radio,...stations].join('/');
  if(key!==radioKey){
@@ -422,7 +475,12 @@ function tick(){
    if(meals<24)meals+=6;if(med<6)med+=2;if(fuel<4)fuel++;
    note('Guard relief delivery • camp supplies checked.')
   }
-  localTick();saveTown()
+  localTick();saveTown();
+  if(settings.radio&&t%6===0){
+   const ch=people.some(p=>!p.gone&&(p.bite||p.hp<60))?1:meals<3?2:infected.length>=3?3:Math.floor(t/6)%4;
+   const caller=operator(towns.get(id),ch||1), peers=contacts(ch);
+   if(caller&&peers.length)transmit(caller,ch,peers[(id+Math.floor(t/6))%peers.length].q.uid)
+  }
  }
  loadTown(here);
  if(t>=+$('limit').value*24){end=true;run=false}
