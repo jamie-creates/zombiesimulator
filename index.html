@@ -1,0 +1,338 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Riverfall • The last household</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#141923;color:#f6f1de;font:14px system-ui}main{max-width:1600px;margin:auto;padding:14px}header,nav,.row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}header{margin-bottom:12px}h1{font:bold 25px monospace;letter-spacing:2px;margin:0 auto 0 0;color:#ffcc64}button,select{background:#293143;color:inherit;font:600 13px system-ui;padding:9px;border:1px solid #41495b;border-radius:6px;cursor:pointer}button:hover,.active{border-color:#ffce68;color:#ffce68}#play{background:#ffcd65;color:#141923;min-width:85px}article{display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:12px}canvas{display:block;width:100%;touch-action:none;cursor:grab;aspect-ratio:16/10;background:#73784f}aside,.panel{background:#202736;padding:14px;border-radius:8px}nav{margin:8px 0}small,h3{color:#abb7c9;font: bold 12px monospace;letter-spacing:1px}h3{margin:14px 0 8px}h2{margin:5px 0;font-size:23px}#group{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}#group button{padding:6px 2px}#group i{display:block;width:18px;height:18px;border-radius:50%;margin:0 auto 4px;border:2px solid #ffffff61}.line{display:grid;grid-template-columns:100px auto 29px;align-items:center;gap:5px;margin:6px 0}.line span{text-align:right;font:13px monospace}progress{width:100%;height:10px;accent-color:#80d8bb}#traits progress{accent-color:#eab45b}#actions button{padding:7px}#log{font:14px/1.7 monospace;color:#d6dce5}b,#status{color:#ffce68}#status{min-height:38px}details{margin-top:12px;line-height:1.7;color:#c4ccda}summary{cursor:pointer}#stock{margin:0 auto 0 0;font: bold 14px monospace;color:#94dfbe}#help{color:#aab7ca;margin:10px 0}#scene{overflow:hidden;border-radius:8px;position:relative}#scene:fullscreen canvas{height:100%;object-fit:contain}button:disabled{opacity:.5}
+@media(max-width:950px){article{grid-template-columns:1fr}#group{grid-template-columns:repeat(6,1fr)}main{padding:6px}#stock{width:100%}h1{width:100%}}
+</style>
+<main><header><h1>RIVERFALL</h1><div id=stock></div><select id=limit aria-label="Duration"><option value=1000>1,000 days</option><option value=2000>2,000 days</option></select><select id=speed aria-label="Speed"><option value=.25>15 min/s</option><option value=1>1 hr/s</option><option value=6>6 hr/s</option><option value=24>1 day/s</option><option value=480>20 days/s</option></select><button id=play>▶ Start</button><button id=reset>Restart</button></header>
+<article><div><div id=scene><canvas id=map width=1280 height=800></canvas></div>
+<nav><button id=minus>−</button><button id=plus>+</button><button id=follow>Follow</button><button id=home>Neighborhood</button><button id=region>Region</button><button id=names>Labels</button><button onclick="angle-=.4">↶</button><button onclick="angle+=.4">↷</button><button id=wide>⛶</button></nav>
+<div id=help>Scroll or pinch to zoom • Drag to pan • Right-drag to orbit • Select a person to follow • Space to pause</div>
+<div class=panel><small>HOUSEHOLD JOURNAL</small><div id=log></div></div></div>
+<aside><div id=group></div><h2 id=who></h2><div id=status></div><div id=needs></div><h3>ATTRIBUTES</h3><div id=traits></div><h3>GIVE AN ORDER</h3><div id=actions class=row></div><div id=info style="margin-top:10px;color:#b9c5d5"></div></aside></article>
+<details><summary>How to play and how the simulation works</summary>
+Keep the household alive until the final day. Everyone acts independently. Orders override the current task once, then routines resume. Select Auto to cancel. Supplies are shared and used when a task finishes. Orders need simulation time to take effect. Changing duration restarts the run.<br>
+Scavenge at the market for ingredients and fuel. Cook turns 2 ingredients into 2–5 meals. Drive sends the bus on a supply run for 1 fuel. Better drivers return sooner with more ingredients. Rest restores energy. Eat uses one meal. Tend heals one person. Shelter keeps someone home for six hours.<br>
+Nerve helps avoid panic. Fitness improves recovery. Speed sets travel time. Stamina slows exhaustion. Weapon skill improves the chance of escaping a close encounter unharmed. A bite turns a survivor after six hours unless they finish treatment with a medical kit. New zombies run for four hours, then slow down. The dog alerts people to nearby danger. The region models two million residents in groups, including the six detailed household members. The regional outbreak influences local arrivals. Zoom out to see new outbreaks in red. The population count includes living bitten people. Restart resets all progress.</details>
+</main><script>
+const $=id=>document.getElementById(id),cv=$('map'),c=cv.getContext('2d'),names=['Mara','Owen','Jules','Imani','Theo','Nina'],colors=['#cd593d','#4586a7','#e7ad36','#498375','#8863a3','#d87c55'],attrs=['Nerve','Fitness','Speed','Stamina','Weapon skill','Driving','Cooking'];
+const scores=[[92,64,73,71,60,96,37],[53,88,93,86,42,62,45],[73,52,51,57,48,40,98],[81,71,78,80,88,55,67],[43,91,84,95,71,75,39],[86,60,66,62,55,67,84]];
+const jobs={Rest:[-6,-4,3],Eat:[1,-3,.5],Cook:[4,-5,1.5],Scavenge:[10,8,2],Drive:[1,3,4],Tend:[-3,-5,1],Shelter:[-2,-2,6]};
+let people,infected,food,meals,fuel,med,t,seed,run,sel,zoom,cx,cy,tracking,events,areas,acc,show=true,spots=[],end=false,bus,dog;
+const rng=()=>((seed=seed*16807%2147483647)/2147483647),clamp=(a,l,h)=>Math.max(l,Math.min(h,a)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),day=()=>Math.floor(t/24)+1;
+function clock(){let n=Math.floor(t*60+480)%1440;return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}
+function note(msg){events.unshift('D'+day()+' '+clock()+'  '+msg);events.length=Math.min(5,events.length)}
+function home(){zoom=.95;cx=0;cy=1;tracking=false}
+function focus(i){sel=i;tracking=true;zoom=2.35;update()}
+function reset(){
+ seed=196;run=end=false;t=acc=sel=0;food=14;meals=9;fuel=4;med=3;events=[];bus=null;dog={x:0,y:0};home();
+ people=names.map((name,i)=>({name,i,x:(i%3)*3-4,y:Math.floor(i/3)*3-3,skill:scores[i],hp:100,energy:82-i*4,full:75-i*5,job:'',state:'At home',bite:0,panic:0,immune:0}));
+ infected=[{x:8,y:8,age:8},{x:-10,y:5,age:6}];
+ areas=Array.from({length:200},(_,i)=>i===132?100:0);
+ note('The Calder crossing is closed. Six neighbors share a shelter.');note('Pepper hears movement near the market.');update()
+}
+function order(p,j){
+ if(bus===p)bus=null;
+ p.job=j;p.work=0;p.state=j?'Heading to '+j.toLowerCase():'Choosing a task';
+ if(j){let [x,y]=jobs[j];p.tx=x+(p.i%3-1)*.68;p.ty=y+Math.floor(p.i/3)*.66}
+}
+function auto(p){
+ let j=p.bite&&med?'Tend':p.full<40&&meals?'Eat':p.energy<29?'Rest':p.hp<72&&med?'Tend':
+ meals<9&&food>=2&&!people.some(o=>o.job==='Cook')?'Cook':
+ food<14&&fuel&&!bus&&p.skill[5]>=70&&!people.some(o=>o.job==='Drive')?'Drive':
+ (food<10||med<2)&&people.filter(o=>o.job==='Scavenge').length<2?'Scavenge':p.energy<65?'Rest':'Shelter';
+ order(p,j)
+}
+function finish(p){
+ let msg='',j=p.job;
+ if(j==='Eat'&&meals){meals--;p.full=100}
+ if(j==='Rest')p.energy=Math.min(100,p.energy+45+p.skill[1]*.4);
+ if(j==='Cook'&&food>=2){food-=2;let n=2+Math.floor(p.skill[6]/30);meals+=n;msg='cooked '+n+' meals.'}
+ if(j==='Drive'&&bus===p){let n=8+Math.floor(p.skill[5]/10);food+=n;med++;msg='returned with '+n+' ingredients and a kit.'}
+ if(j==='Scavenge'){food+=5;if(rng()<.55)fuel++;if(rng()<.54)med++;msg='brought back market supplies.'}
+ if(j==='Tend'&&med){med--;p.hp=100;p.bite=0;msg='finished treatment.'}
+ if(msg)note(p.name+' '+msg);order(p,'')
+}
+function move(p,x,y,v){let dx=x-p.x,dy=y-p.y,k=Math.min(1,v/(Math.hypot(dx,dy)||1));p.x+=dx*k;p.y+=dy*k}
+function turn(p,why){
+ if(bus===p)bus=null;p.gone=true;p.state=why;p.job='';p.hp=0;
+ if(why==='Turned'){p.z={x:p.x,y:p.y,age:0,owner:p};infected.push(p.z)}
+ note(p.name+' • '+why)
+}
+function regionTick(){
+ areas=areas.map((n,i)=>{
+ let near=(i%20?areas[i-1]:0)+(i%20<19?areas[i+1]:0)+(areas[i-20]||0)+(areas[i+20]||0);
+ return Math.min(9999,n+Math.floor((n*.042+near*.0019)*(1-n/10000)+rng()))
+ })
+}
+function tick(){
+ if(end)return;
+ for(let o of [...people,...infected,dog]){o.oldX=o.x;o.oldY=o.y}
+ t+=.25;
+ if(t%24===0)regionTick();
+ if(t%12===0&&infected.length<9&&rng()<.25+areas[132]/16000)infected.push({x:rng()*30-15,y:12,age:0});
+ let live=people.filter(p=>!p.gone);
+ for(let a of infected){
+ a.age+=.25;let target=null,best=19;
+ for(let p of live)if(p!==bus&&dist(a,p)<best){best=dist(a,p);target=p}
+ if(target)move(a,target.x,target.y,a.age<4?.68:.16);
+ else {a.x+=rng()-.5;a.y+=rng()-.5}
+ }
+ let lead=live.find(p=>p!==bus);if(lead)move(dog,lead.x+.85,lead.y+.6,.8);
+ for(let p of live){
+ let [nerve,fit,speed,stam,skill,drive]=p.skill;
+ p.full=Math.max(0,p.full-1.05);p.energy=Math.max(0,p.energy-(1.35-stam*.007));
+ if(!p.full)p.hp-=1.2;else if(p.energy>38)p.hp=Math.min(100,p.hp+fit*.001);
+ if(p.hp<=0){turn(p,'Lost');continue}
+ if(p.bite&&t>=p.bite){turn(p,'Turned');continue}
+ if(p===bus){p.work+=.25;if(p.work>=7-drive*.045)finish(p);continue}
+ let a=null,best=3;
+ for(let o of infected)if(dist(p,o)<best){best=dist(p,o);a=o}
+ if(a&&t>=p.immune){
+ p.immune=t+1;
+ if(best<1.22){
+ if(rng()>.42+skill*.005+(dist(dog,p)<2?.12:0)&&!p.bite){p.bite=t+6;note(p.name+' was bitten! Six hours to reach treatment.');order(p,med?'Tend':'Shelter')}
+ if(!a.owner)infected.splice(infected.indexOf(a),1);else {a.y=22;a.x=20}
+ }else if(rng()>nerve/100+(dist(dog,p)<2?.18:0)){p.panic=t+.75}
+ }
+ if(t<p.panic){p.state='Panicking';move(p,-1,-3,.6);continue}
+ if(!p.job)auto(p);
+ let j=p.job;
+ if(Math.hypot(p.x-p.tx,p.y-p.ty)>.02){
+ p.state='Walking • '+j;move(p,p.tx,p.ty,(.5+speed*.008)*(p.energy<10?.5:1));continue
+ }
+ if(j==='Drive'){if(!fuel||bus){order(p,'');continue}fuel--;bus=p;p.state='Driving the bus';continue}
+ p.state=j==='Shelter'?'Watching the street':j;p.work+=.25;
+ if(p.work>=jobs[j][2])finish(p)
+ }
+ if(t>=+$('limit').value*24){end=true;note('Run complete • '+people.filter(p=>!p.gone).length+' household survivors.')}
+ if(end)run=false
+}
+function bars(keys,values){return keys.map((k,i)=>'<div class=line>'+k+'<progress max=100 value='+values[i]+'></progress><span>'+Math.ceil(values[i])+'</span></div>').join('')}
+function update(){
+ let p=people[sel];$('who').textContent=p.name+'  /  '+['Driver','Runner','Cook','Scout','Forager','Medic'][sel];
+ $('status').textContent=p.state+(p.bite&&!p.gone?' • BITTEN · '+(p.bite-t).toFixed(2)+' h':'');
+ $('stock').textContent='Food '+food+'   •   Meals '+meals+'   •   Fuel '+fuel+'   •   Kits '+med;
+ $('needs').innerHTML=bars(['Health','Fullness','Energy'],[p.hp,p.full,p.energy]);$('traits').innerHTML=bars(attrs,p.skill);
+ $('log').innerHTML=events.join('<br>');$('play').textContent=end?'Replay':run?'Ⅱ Pause':t?'▶ Resume':'▶ Start';
+ [...$('group').children].forEach((b,i)=>{b.className=i===sel?'active':'';b.style.opacity=people[i].gone?.5:1});
+ for(let b of $('actions').children)b.disabled=p.gone||end||p===bus;
+ $('info').textContent=p.gone?'Select another survivor or watch the region.':p===bus?'Bus away on supply run.':'Orders last one task. Everyone else acts independently.'
+}
+names.forEach((n,i)=>{let b=document.createElement('button');b.innerHTML='<i style="background:'+colors[i]+'"></i>'+n;b.onclick=()=>focus(i);$('group').append(b)});
+for(let j of ['Auto',...Object.keys(jobs)]){let b=document.createElement('button');b.textContent=j;b.onclick=()=>{let p=people[sel];order(p,j==='Auto'?'':j);note(p.name+' • '+j+' selected.');update()};$('actions').append(b)}
+$('limit').onchange=$('reset').onclick=reset;$('play').onclick=()=>{if(end)reset();run=!run;update()};
+$('home').onclick=home;$('follow').onclick=()=>focus(sel);$('names').onclick=()=>show=!show;
+$('region').onclick=()=>{zoom=.27;tracking=false};$('wide').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('scene').requestFullscreen();
+onkeydown=e=>{if(e.code==='Space'&&e.target.tagName!=='SELECT'){e.preventDefault();$('play').click()}};
+// Orthographic 3D renderer. A per-pixel depth buffer handles intersecting meshes.
+const W=1280,H=800,img=c.createImageData(W,H),pixels=new Uint32Array(img.data.buffer),depth=new Float32Array(W*H);
+let angle=.57,pitch=.63,C,S,U,V,K,light,cache=new Map(),labels=[],tickTime=0;
+function project(x,y,z=0){x-=cx;y-=cy;let a=x*S+y*C;return [640+K*(x*C-y*S),400+K*(a*U-z*V),a*V+z*U]}
+function shade(col,n=1){
+ let key=col+n;if(cache.has(key))return cache.get(key);
+ let b=parseInt(col.slice(1),16),r=0xff000000;
+ for(let i=0;i<3;i++)r|=Math.min(255,Math.floor(((b>>(16-i*8))&255)*n))<<(8*i);
+ cache.set(key,r);return r
+}
+function tri(a,b,d,col){
+ let x=a[0],y=a[1],u=b[0]-x,v=b[1]-y,w=d[0]-x,h=d[1]-y,det=u*h-v*w;
+ if(Math.abs(det)<.01)return;
+ let l=Math.max(0,Math.ceil(Math.min(x,b[0],d[0]))),r=Math.min(W-1,Math.floor(Math.max(x,b[0],d[0]))),top=Math.max(0,Math.ceil(Math.min(y,b[1],d[1]))),bot=Math.min(H-1,Math.floor(Math.max(y,b[1],d[1])));
+ if(l>r||top>bot)return;
+ let dx=h/det,dy=-w/det,ex=-v/det,ey=u/det,dz=b[2]-a[2],ez=d[2]-a[2];
+ for(let j=top;j<=bot;j++){
+ let m=(l-x)*dx+(j-y)*dy,n=(l-x)*ex+(j-y)*ey;
+ for(let i=l,idx=j*W+l;i<=r;i++,idx++,m+=dx,n+=ex){
+ if(m<-.00001||n<-.00001||m+n>1.00001)continue;
+ let z=a[2]+dz*m+ez*n;if(z>depth[idx]){depth[idx]=z;pixels[idx]=col}
+ }}
+}
+function quad(a,b,d,e,col){tri(a,b,d,col);tri(a,d,e,col)}
+function box(x,y,z,w,h,t,col){
+ let p=project(x,y,z),r=(w+h+t)*K;if(p[0]<-r||p[0]>W+r||p[1]<-r||p[1]>H+r)return;
+ let l=x-w/2,b=x+w/2,m=y-h/2,n=y+h/2;
+ let A=project(l,m,z+t),B=project(b,m,z+t),D=project(b,n,z+t),E=project(l,n,z+t);
+ quad(A,B,D,E,shade(col,1.09));if(!t)return;
+ let Y=C>0?n:m,X=S>0?b:l;
+ quad(C>0?E:A,C>0?D:B,project(b,Y,z),project(l,Y,z),shade(col,.83));
+ quad(S>0?B:A,S>0?D:E,project(X,n,z),project(X,m,z),shade(col,.63))
+}
+function gem(x,y,z,r,h,col){
+ let a=project(x,y,z+h),b=project(x,y,z-h),points=[];
+ for(let i=0;i<7;i++){let q=i*Math.PI*2/7;points.push(project(x+r*Math.cos(q),y+r*Math.sin(q),z+(i%2)*.16*h))}
+ points.forEach((p,i)=>{let n=points[(i+1)%7];tri(a,p,n,shade(col,[.92,.86,1.05,1.12,1,.84,.78][i]));tri(b,p,n,shade(col,.66+i*.03))})
+}
+function limb(a,b,r,col){
+ let dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],l=Math.hypot(dx,dy,dz)||1;dx/=l;dy/=l;dz/=l;
+ let g=Math.hypot(dx,dz)||1,ux=dx===0&&dz===0?1:dz/g,uz=-dx/g,px=dy*uz,py=dz*ux-dx*uz,pz=-dy*ux;
+ let prev,first;
+ for(let i=0;i<=6;i++){
+ let f=Math.cos(i*Math.PI/3)*r,k=Math.sin(i*Math.PI/3)*r;
+ let ring=[a,b].map(p=>project(p[0]+ux*f+px*k,p[1]+py*k,p[2]+uz*f+pz*k));
+ if(i){quad(...prev,ring[1],ring[0],shade(col,[1,.75,.66,.83,1,1.1,.9][i]));tri(first[0],prev[0],ring[0],shade(col));tri(first[1],prev[1],ring[1],shade(col))}
+ else first=ring;prev=ring
+ }
+}
+function tag(x,y,z,str,col='#fff8da',priority=0){let p=project(x,y,z);labels.push({p,str,col,priority})}
+function human(p,undead=false,base=0){
+ let {x,y}=p,i=p.i??3,skin=undead?'#8f9c75':['#d29870','#965e42','#e1a977','#8b523a','#cf9262','#f0be91'][i],shirt=undead?'#575c50':colors[i],hair=['#583a2a','#251e1a','#c58e4f','#33231e','#633c22','#45332d'][i],pants=undead?'#363933':'#304052';
+ let walking=undead||p.state.startsWith('Walking')||p.panic>t,sit=p.state==='Rest'||base>0;
+ let phase=walking?Math.sin(tickTime*9+i)*.29:0;
+ let dir=undead?0:Math.atan2((p.ty??y+1)-y,(p.tx??x)-x),a=Math.cos(dir),b=Math.sin(dir);
+ function pt(u,v,z){return [x+a*u-b*v,y+b*u+a*v,z+base]}
+ let hip=sit?.55:.87;
+ box(x+.18,y-.12,base+.025,.64,.39,0,'#655e50');
+ for(let j of [-1,1]){
+ let knee=pt(sit?.4:.07+phase*j*.54,j*.115,sit?.51:.46+Math.max(0,phase*j)*.37),foot=pt(sit?.41:phase*j,j*.12,.11+Math.max(0,phase*j)*.28);
+ limb(pt(0,j*.11,hip),knee,.107,pants);limb(knee,foot,.082,pants);box(foot[0]+a*.055,foot[1]+b*.055,foot[2]-.08,.19,.22,.12,'#292627');
+ let elbow=pt(undead?.31:-phase*j*.5,j*.278,hip+(undead?.46:.23)),hand=pt(undead?.65:sit?.39:.1-phase*j,j*.27,hip+(undead?.4:sit?.02:-.02));
+ limb(pt(0,j*.18,hip+.49),elbow,.094,shirt);limb(elbow,hand,.066,skin);gem(...hand,.078,.105,skin)
+ }
+ limb(pt(0,0,hip-.04),pt(0,0,hip+.55),.235,shirt);
+ box(x,y,base+hip+.5,.16,.16,.16,skin);
+ let head=pt(undead?.14:0,0,hip+.78);
+ gem(...head,.209,.24,skin);gem(head[0]-a*.04,head[1]-b*.04,head[2]+.1,.226,.18,hair);
+ if(i===0||i===3)gem(head[0]-a*.19,head[1]-b*.19,head[2]+.07,.128,.18,hair);
+ for(let j of [-1,1]){let eye=pt((undead?.14:0)+.178,j*.077,hip+.78);box(...eye,.034,.034,.03,undead?'#ff4630':'#30231c')}
+ if(!undead){
+ spots.push([project(x,y,base+hip+.25),i]);
+ if(show||sel===i||p.bite)tag(x,y,base+hip+1.28,(i===sel?'◆ ':'')+p.name.toUpperCase()+(p.bite?' • BITTEN':''),p.bite?'#ff8071':i===sel?'#ffda72':'#ffffff',i===sel?3:2)
+ }else if(show||p.owner||p.age<4)tag(x,y,2.2,p.owner?p.owner.name+' • TURNED':p.age<4?'RUNNER':'INFECTED','#ff856e',1)
+}
+function tree(x,y,i){
+ box(x+.7,y-.6,.013,3,2.4,0,'#606b40');box(x,y,0,.38,.38,2.6,'#775132');
+ let col=['#c56330','#d99835','#a64726','#77843d'][i%4];
+ gem(x,y,3,1.54,1.94,col);gem(x+.86,y+.3,2.8,.94,1.22,col);gem(x-.61,y-.67,3.2,1,1.4,col)
+}
+function shelter(){
+ box(-1,-3,0,15,8,.06,'#ad9679');
+ for(let i=0;i<15;i++)for(let j=0;j<8;j++)box(i-8,j-6.5,.062,.982,.982,0,(i+j)%2?'#ebd3af':'#e5cba7');
+ box(-1,-7,.07,15,.18,1.1,'#ddd2ba');box(-8.5,-3,.07,.18,8,1.1,'#ddd2ba');
+ for(let x of [-7,-5.4,-3.8]){
+ box(x,-4.45,.08,1.35,3,.31,'#694839');box(x,-4.45,.39,1.3,2.94,.2,'#e7dac0');box(x,-4,.59,1.32,2.1,.09,'#537e86');box(x,-5.49,.6,1,.55,.16,'#fff1d8')
+ }
+ for(let x of [2,3.3,4.6,5.9])box(x,-6.32,.07,1.26,1.1,.94,'#9a6847');
+ box(3.95,-6.3,1.01,5.3,1.25,.1,'#f7e9cc');
+ for(let x of [3.8,4.4])for(let y of [-6.53,-6.03])box(x,y,1.12,.41,.4,.045,'#373936');
+ box(5.7,-6.4,1.14,.77,.56,.28,'#c68c4e');
+ for(let i=0;i<4;i++){let x=-2+i*.94;box(x,-.2,.09,.89,.86,.43,'#34555d');box(x,-.56,.51,.89,.16,.77,'#477883')}
+ box(.14,-3.7,.06,2.5,1,.84,'#855a39');box(.14,-3.7,.91,2.7,1.2,.11,'#d4a36b');
+ box(-2.5,-6.4,.07,1,1,1.3,'#e8e6d9');box(-2.5,-5.89,.59,.68,.04,.2,'#c34430');box(-2.5,-5.88,.35,.2,.04,.68,'#c34430');
+ if(show&&zoom<1.65)tag(0,-6,2,'SAFE HOUSE')
+}
+function vehicle(x,y){
+ box(x,y,.24,8.5,2.4,.72,'#ed9e1c');box(x+3.52,y,.95,1.4,2.36,.41,'#ffb62b');
+ for(let j of [-1,1]){
+ box(x-.7,y+j*1.15,.95,7,.13,.46,'#f2a51a');box(x-.7,y+j*1.23,.75,7,.04,.1,'#352e28');
+ for(let i of [-2.98,3.02]){
+ let X=x+i,Y=y+j*1.16;
+ limb([X,Y-.17,.47],[X,Y+.17,.47],.49,'#26272a');limb([X,Y-.2,.47],[X,Y+.2,.47],.23,'#bcb7a3')
+ }
+ for(let i=0;i<6;i++){box(x-3.68+i,y+j*.65,.97,.76,.81,.35,'#385338');box(x-4+i,y+j*.65,1.29,.14,.86,.71,'#527344')}
+ }
+ box(x+4.26,y,.43,.06,1.6,.75,'#363639');for(let i=0;i<4;i++)box(x+4.3,y,.54+i*.15,.045,1.45,.034,'#adaba2');
+ if(bus){let p={...bus,x:x+2.23,y:y+.55,tx:x+5,ty:y+.55};human(p,false,1)}
+ else if(show&&zoom<1.65)tag(x,y,2.6,'ROUTE 12  /  BUS')
+}
+let leaves=Array.from({length:470},(_,i)=>[Math.sin(i*323)*19,Math.cos(i*77)*11.5,i%3]);
+function world(){
+ let selected=people[sel],target=selected.z||selected;
+ let bx=bus?1+Math.sin((bus.work+(run?acc:0))/(7-bus.skill[5]*.045)*Math.PI)*17:1;
+ if(tracking){cx=selected===bus?bx:target.x;cy=selected===bus?3.8:target.y;cy-=.85}
+ C=Math.cos(angle);S=Math.sin(angle);U=Math.sin(pitch);V=Math.cos(pitch);K=zoom*43;labels=[];spots=[];
+ pixels.fill(shade('#889655'));depth.fill(-1e6);
+ box(0,4,-.05,120,7,0,'#c3b69e');box(0,4,-.04,120,4.7,0,'#615e58');
+ for(let i=-23;i<25;i++)box(i*2,4,-.03,1.02,.09,0,'#eac978');
+ for(let i=0;i<8;i++)box(-10,2+i*.55,-.02,2.6,.27,0,'#eae0cd');
+ for(let [x,y,i] of leaves)box(x,y,.004,.12,.09,0,['#dd8d35','#ba5a2b','#e4b548'][i]);
+ [[-12,-6],[-10,-2],[9,-4],[13,0],[15,7],[-8,9],[-14,8],[3,12],[7,-10],[-5,-11],[14,-9],[-19,-3]].forEach(([x,y],i)=>tree(x,y,i));
+ for(let i=-3;i<=3;i++){
+ let x=i*9;box(x,-15,0,7,6,3,'#bd9c76');box(x,-15,3,7.5,6.5,.38,'#764735');
+ for(let j of [-2,0,2])box(x+j,-11.97,1,.98,.05,1.29,'#506371')
+ }
+ shelter();vehicle(bx,3.8);
+ box(10,9.7,0,6,4,.1,'#c5b69d');
+ for(let i=0;i<5;i++){box(8+i,10,.11,.94,1,.9,'#986336');gem(8+i,10,1.09,.34,.31,i%2?'#c4422a':'#8eaa3c')}
+ if(show)tag(10,10,2,'MARKET');
+ for(let p of people)if(!p.gone&&p!==bus)human(p);
+ for(let a of infected)human(a,true);
+ let {x,y}=dog;box(x,y,.32,.74,.35,.32,'#9f5428');box(x+.33,y,.51,.35,.36,.35,'#ce8447');box(x+.55,y,.53,.16,.25,.16,'#392a1f');
+ for(let j of [-1,1]){box(x+.27,y+j*.18,.59,.18,.07,.27,'#402d22');for(let k of [-1,1])box(x+k*.27,y+j*.12,.03,.09,.09,.33,'#e5bb86')}
+ if(show&&zoom>1.3)tag(x,y,1.1,infected.some(a=>dist(a,dog)<3)?'PEPPER !':'PEPPER','#fff7cb',1);
+ c.putImageData(img,0,0);
+ let night=Math.max(0,-Math.cos((t-5)*Math.PI/12));rect(0,0,W,H,'rgba(18,27,70,'+night*.42+')');
+ let used=[];
+ for(let {p,str,col,priority} of labels.sort((a,b)=>b.priority-a.priority)){
+ let x=p[0],y=p[1];if(x<0||x>W||y<0||y>H)continue;
+ for(let k=0;k<6&&used.some(([u,v])=>Math.abs(x-u)<114&&Math.abs(y-v)<27);k++)y-=28;
+ used.push([x,y]);badge(x,y,str,col,priority?18:15)
+ }
+}
+function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
+function badge(x,y,str,col='#ffdc78',size=20){c.font='bold '+size+'px monospace';let w=c.measureText(str).width;rect(x-w/2-8,y-size, w+16,size+9,'#141c30ee');c.fillStyle=col;c.textAlign='center';c.fillText(str,x,y)}
+function region(){
+ spots=[];rect(0,0,W,H,'#747b49');
+ for(let i=0;i<5600;i++)rect((i*463)%1280,(i*239)%801,12+i%24,8+i%23,['#898759','#606d43','#777849','#938558','#576540'][i%5]);
+ for(let i=0;i<1280;i+=2){let y=354+Math.sin(i*.013)*19;rect(i,y,3,44,'#3e7187');rect(i,y+16,3,4,'#8ebabc')}
+ for(let i=0;i<200;i++){
+ let x=193+i%20*45,y=145+Math.floor(i/20)*40+(i>=100?74:0);
+ rect(x,y,44,39,'#625c52');
+ for(let j=0;j<12;j++)rect(x+2+j%4*11,y+2+Math.floor(j/4)*13,9,11,j*833<areas[i]?'#cf5841':'#c9bd9d')
+ }
+ badge(383,391,'RIVER CALDER');badge(608,111,'NORTH BANK','#fff');badge(620,675,'SOUTH BANK','#fff');
+ let x=193+12*45+20,y=145+6*40+74+18;
+ c.strokeStyle='#ffe079';c.lineWidth=5;c.strokeRect(x-22,y-20,45,40);badge(x,y-34,'◆ HOUSEHOLD');
+ badge(640,750,'Click to return to the neighborhood  •  Red = outbreak','#fff',18)
+}
+function smoothWorld(){
+ let bodies=[...people,...infected,dog],save=bodies.map(o=>[o.x,o.y]);
+ let blend=run?Math.min(1,acc*4):1;
+ for(let o of bodies)if(o.oldX!=null&&Math.abs(o.oldX-o.x)+Math.abs(o.oldY-o.y)<3){
+ o.x=o.oldX+(o.x-o.oldX)*blend;o.y=o.oldY+(o.y-o.oldY)*blend
+ }
+ world();
+ bodies.forEach((o,i)=>{[o.x,o.y]=save[i]})
+}
+function draw(){
+ if(zoom<.52)region();else smoothWorld();
+ badge(114,45,'DAY '+Math.min(day(),+$('limit').value)+'  '+clock(),'#ffcf64',22);
+ let alive=2000000-areas.reduce((a,b)=>a+b,0)-people.filter(p=>p.gone).length;
+ badge(1124,45,'ALIVE  '+alive.toLocaleString('en-US'),'#fff',22);
+ if(!run)badge(640,45,end?'RUN COMPLETE':t?'PAUSED':'PRESS START','#fff',19)
+}
+function adjust(k){zoom=clamp(zoom*k,.4,5);if(zoom<.52)tracking=false}
+$('minus').onclick=()=>adjust(.75);$('plus').onclick=()=>adjust(1.4);
+cv.onwheel=e=>{e.preventDefault();adjust(Math.exp(-clamp(e.deltaY,-150,150)*.0025))};
+let pointers=new Map(),dragged=false,origin;
+cv.oncontextmenu=e=>e.preventDefault();
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e);dragged=pointers.size>1;origin=e};
+function span(){let [a,b]=pointers.values();return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)||1}
+cv.onpointermove=e=>{
+ let last=pointers.get(e.pointerId);if(!last)return;
+ if(pointers.size===2){let old=span();pointers.set(e.pointerId,e);adjust(span()/old);return}
+ let dx=e.clientX-last.clientX,dy=e.clientY-last.clientY;
+ if(Math.hypot(e.clientX-origin.clientX,e.clientY-origin.clientY)>4)dragged=true;
+ if(dragged&&zoom>=.52){
+ if(e.buttons===2||e.shiftKey){angle+=dx*.009;pitch=clamp(pitch+dy*.006,.32,1.32)}
+ else{tracking=false;let f=W/cv.getBoundingClientRect().width/K;cx=clamp(cx-(dx*C+dy*S/U)*f,-24,24);cy=clamp(cy-(-dx*S+dy*C/U)*f,-16,16)}
+ }pointers.set(e.pointerId,e)
+};
+cv.onpointercancel=e=>pointers.delete(e.pointerId);
+cv.onpointerup=e=>{
+ pointers.delete(e.pointerId);if(dragged)return;
+ if(zoom<.52){home();return}
+ let r=cv.getBoundingClientRect(),scale=Math.min(r.width/W,r.height/H),x=(e.clientX-r.left-r.width/2)/scale+W/2,y=(e.clientY-r.top-r.height/2)/scale+H/2,nearest=60,i=-1;
+ for(let [[u,v],id] of spots){let n=Math.hypot(x-u,y-v);if(n<nearest){nearest=n;i=id}}
+ if(i>=0)focus(i)
+};
+let last=performance.now(),prev=-1,viewKey;
+function frame(now){
+ let dt=Math.min(.25,(now-last)/1000);last=now;
+ if(run){tickTime+=dt;acc+=dt*+$('speed').value;while(acc>=.25&&!end){tick();acc-=.25}}
+ if(prev!==t){prev=t;update()}
+ let key=[zoom,cx,cy,angle,pitch,tracking,sel,show,run,t,end,people[sel].job].join(',');
+ if(run||key!==viewKey){draw();viewKey=key}
+ requestAnimationFrame(frame)
+}
+reset();requestAnimationFrame(frame)
+</script></html>
