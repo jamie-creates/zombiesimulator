@@ -3,14 +3,14 @@
 *{box-sizing:border-box}body{margin:0;background:#141923;color:#f6f1de;font:14px system-ui}main{max-width:1600px;margin:auto;padding:14px}header,nav,.row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}header{margin-bottom:12px}h1{font:bold 25px monospace;letter-spacing:2px;margin:0 auto 0 0;color:#ffcc64}button,select{background:#293143;color:inherit;font:600 13px system-ui;padding:9px;border:1px solid #41495b;border-radius:6px;cursor:pointer}button:hover,.active{border-color:#ffce68;color:#ffce68}#play{background:#ffcd65;color:#141923;min-width:85px}article{display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:12px}canvas{display:block;width:100%;touch-action:none;cursor:grab;aspect-ratio:16/10;background:#73784f}aside,.panel{background:#202736;padding:14px;border-radius:8px}nav{margin:8px 0}small,h3{color:#abb7c9;font: bold 12px monospace;letter-spacing:1px}h3{margin:14px 0 8px}h2{margin:5px 0;font-size:23px}#group{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}#group button{padding:6px 2px}#group i{display:block;width:18px;height:18px;border-radius:50%;margin:0 auto 4px;border:2px solid #ffffff61}.line{display:grid;grid-template-columns:100px auto 29px;align-items:center;gap:5px;margin:6px 0}.line span{text-align:right;font:13px monospace}progress{width:100%;height:10px;accent-color:#80d8bb}#traits progress{accent-color:#eab45b}#actions button{padding:7px}#log{font:14px/1.7 monospace;color:#d6dce5}b,#status{color:#ffce68}#status{min-height:38px}details{margin-top:12px;line-height:1.7;color:#c4ccda}summary{cursor:pointer}#stock{margin:0 auto 0 0;font: bold 14px monospace;color:#94dfbe}#help{color:#aab7ca;margin:10px 0}#scene{overflow:hidden;border-radius:8px;position:relative}#scene:fullscreen canvas{height:100%;object-fit:contain}button:disabled{opacity:.5}
 @media(max-width:950px){article{grid-template-columns:1fr}#group{grid-template-columns:repeat(6,1fr)}main{padding:6px}#stock{width:100%}h1{width:100%}}
 </style>
-<main><header><h1>RIVERFALL</h1><div id=stock></div><select id=limit aria-label="Duration"><option value=1000>1,000 days</option><option value=2000>2,000 days</option></select><select id=speed aria-label="Speed"><option value=.25>15 min/s</option><option value=1>1 hr/s</option><option value=6>6 hr/s</option><option value=24>1 day/s</option><option value=480>20 days/s</option></select><button id=play>▶ Start</button><button id=reset>Restart</button></header>
+<main><header><h1>RIVERFALL</h1><div id=stock></div><select id=seasonStart aria-label="Starting season (restarts game)" title="Starting season • changing restarts the game"><option value="273">Autumn start</option><option value="0">Winter start</option><option value="90">Spring start</option><option value="181">Summer start</option></select><select id=limit aria-label="Duration"><option value=1000>1,000 days</option><option value=2000>2,000 days</option></select><select id=speed aria-label="Speed"><option value=.25>15 min/s</option><option value=1>1 hr/s</option><option value=6>6 hr/s</option><option value=24>1 day/s</option><option value=480>20 days/s</option></select><button id=play>▶ Start</button><button id=reset>Restart</button></header>
 <article><div><div id=scene><canvas id=map width=1280 height=800></canvas></div>
 <nav><button id=minus>−</button><button id=plus>+</button><button id=follow>Follow</button><button id=home>Neighborhood</button><button id=region>Region</button><button id=startBlock>Starting home</button><select id=places aria-label="Visited locations"></select><button id=names>Labels</button><button onclick="angle-=.4">↶</button><button onclick="angle+=.4">↷</button><button id=wide>⛶</button></nav>
 <div id=help>Region → click any block to visit • Scroll or pinch to zoom • Drag to pan • Right-drag to orbit • Select a person to follow • Space to pause</div>
 <div class=panel><small>HOUSEHOLD JOURNAL</small><div id=log></div><details><summary id=crisisTitle>Household crises</summary><div id=history></div></details></div></div>
 <aside><div id=group></div><h2 id=who></h2><div id=status></div><div id=needs></div><h3>ATTRIBUTES</h3><div id=traits></div><h3>LOCAL SITES</h3><div id=local></div><h3>GIVE AN ORDER</h3><div id=actions class=row></div><h3>HOUSEHOLD</h3><div class=row><button id=lights></button><button id=quiet></button></div><p id=alert></p><div id=info style="margin-top:10px;color:#b9c5d5"></div></aside></article>
 <details><summary>How to play and how the simulation works</summary>
-Visit any of 200 blocks. Each household is generated on first visit and keeps acting while you are away. Select an earlier stop in the location menu. Gold marks the current block, teal marks previous visits, red marks infection. Children can eat, rest, seek treatment or shelter. Adults have civilian occupations and independent skills. Everyone acts independently. Orders override the current task once, then routines resume. Select Auto to cancel. Supplies are shared and used when a task finishes. Orders need simulation time to take effect. Starting a new run or changing duration rolls new names and seven skills per person (30–100). Occupations are randomized. The strongest skill is shown separately.<br>
+Changing the starting season restarts the game. Seasons follow a 365-day year. The region shares one temperature. Below 0°C (32°F), infected freeze, regional spread stops and no new infected arrive. Exactly at freezing they keep their current state. Above freezing they thaw. Existing bites still progress and anyone who turns in the cold freezes immediately. Visit any of 200 blocks. Each household is generated on first visit and keeps acting while you are away. Select an earlier stop in the location menu. Gold marks the current block, teal marks previous visits, red marks infection. Children can eat, rest, seek treatment or shelter. Adults have civilian occupations and independent skills. Everyone acts independently. Orders override the current task once, then routines resume. Select Auto to cancel. Supplies are shared and used when a task finishes. Orders need simulation time to take effect. Starting a new run or changing duration rolls new names and seven skills per person (30–100). Occupations are randomized. The strongest skill is shown separately.<br>
 Scavenge at the market for ingredients and fuel. Cook turns 2 ingredients into 2–5 meals. Drive sends the bus on a supply run for 1 fuel. Better drivers return sooner with more ingredients. Rest restores energy. Eat uses one meal. Tend heals one person. Shelter keeps someone home for six hours.<br>
 Food shortages, widespread hunger or untreated emergencies raise household stress. At 45% or higher, an adult may make a desperate decision every six hours. Lower nerve raises the odds. Adults may panic, leave, fight over supplies or raid a visited household within three blocks. Severe fights can be fatal. Departures count as alive but leave play. Check Crisis history for details.<br>Raid searches the local shop. Each has three caches per run. Available adults choose supply runs in random order. Clinics provide kits, groceries provide food, and gun shops add firearms to shared inventory only. Scavenge still uses the outdoor market. Hide sends a resident to a fenced yard for six safe hours after arrival. The trip there is exposed. Infected chase nearby people first. Otherwise they investigate the strongest nearby signal, then search the last known location for up to two hours. Shelter lamps and bus headlights attract them after dusk. Quiet mode softens footsteps, cooking and scavenging sounds but slows walking by 25%. It cannot silence a running engine, a bark or panic. Settings apply to the selected block.<br>Nerve helps avoid panic. Fitness improves recovery. Speed sets travel time. Stamina slows exhaustion. Weapon skill improves the chance of escaping a close encounter unharmed. A bite turns a survivor after six hours unless they finish treatment with a medical kit. New zombies run for four hours, then slow down. A dog alerts people to nearby danger. The region models two million residents in groups, with individually simulated households in visited blocks. The regional outbreak influences local arrivals. Zoom out to see new outbreaks in red. The population count includes living bitten people. Restart resets all progress.</details>
 </main><script>
@@ -24,6 +24,26 @@ function rollSkill(previous){
 const jobs={Rest:[-6,-4,3],Eat:[1,-3,.5],Cook:[4,-5,1.5],Scavenge:[10,8,2],Drive:[1,3,4],Tend:[-3,-5,1],Shelter:[-2,-2,6],Raid:[0,8,2],Hide:[0,0,6]};
 let people,infected,food,meals,fuel,med,t,seed,run,sel,zoom,cx,cy,tracking,events,areas,acc,show=true,spots=[],end=false,bus,dog;
 const rng=()=>((seed=seed*16807%2147483647)/2147483647),clamp=(a,l,h)=>Math.max(l,Math.min(h,a)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),day=()=>Math.floor(t/24)+1;
+let activeHours=0,frozen=false,temp=0,season=0,dateLabel='',sunrise=6,sunset=18,startOffset=273;
+const seasons=['Winter','Spring','Summer','Autumn'];
+const months='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+function freezeState(was,celsius){return celsius===0?was:celsius<0}
+function weather(){
+ const elapsed=t+8, hour=elapsed%24, days=startOffset+Math.floor(elapsed/24);
+ const n=days%365,year=1+Math.floor(days/365);
+ const month=[31,59,90,120,151,181,212,243,273,304,334,365].findIndex(last=>n<last);
+ const date=n-[0,31,59,90,120,151,181,212,243,273,304,334][month]+1;
+ season=Math.floor((month+1)/3)%4;
+ dateLabel=months[month]+' '+date+' · Y'+year;
+ const solar=Math.cos(2*Math.PI*(n-172)/365);
+ sunrise=6-2*solar;sunset=18+2*solar;
+ // Continuous seasonal climate, daily heating and changing weather fronts.
+ const time=days+hour/24;
+ const climate=9-15*Math.cos(2*Math.PI*(time-15)/365);
+ const front=3*Math.sin(time*.63+worldSeed%23)+1.5*Math.cos(time*.27);
+ temp=Math.round(10*(climate+front+5*Math.cos((hour-15)*Math.PI/12)))/10;
+ frozen=freezeState(frozen,temp)
+}
 function clock(){let n=Math.floor(t*60+480)%1440;return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}
 function note(msg){events.unshift('D'+day()+' '+clock()+'  '+msg);events.length=Math.min(5,events.length)}
 function home(){zoom=.90;cx=layout()*.45;cy=1;tracking=false}
@@ -52,6 +72,7 @@ function reset(){
  const previous=towns.get(132)?.people||people||[];
  worldSeed=1+Math.floor(Math.random()*2000000000);regionalSeed=worldSeed;
  block=132;towns.clear();hover=-1;run=end=false;t=acc=0;home();
+ activeHours=0;startOffset=Number($('seasonStart').value)||0;frozen=false;weather();
  areas=Array.from({length:200},(_,i)=>i===132?100:0);
  createTown(previous);saveTown();roster();update()
 }
@@ -106,7 +127,7 @@ function auto(p){
  meals<9&&food>=2&&!people.some(o=>o.job==='Cook')?'Cook':
  food<14&&fuel&&!bus&&p.skill[5]>=70&&!people.some(o=>o.job==='Drive')?'Drive':
  (food<10||med<2||settings.stock===3)&&people.filter(o=>['Raid','Scavenge'].includes(o.job)).length<2?raidJob():
- fenced()&&infected.some(a=>dist(a,p)<5)?'Hide':p.energy<65?'Rest':'Shelter';
+ fenced()&&!frozen&&infected.some(a=>dist(a,p)<5)?'Hide':p.energy<65?'Rest':'Shelter';
  order(p,j)
 }
 function finish(p){
@@ -134,22 +155,28 @@ function turn(p,why){
  if(why==='Turned'){p.z={x:p.x,y:p.y,age:0,owner:p};infected.push(p.z)}
  note(p.name+' • '+why)
 }
-function regionTick(){
+function regionTick(fraction){
  let original=seed;seed=regionalSeed;
  areas=areas.map((n,i)=>{
  let near=(i%20?areas[i-1]:0)+(i%20<19?areas[i+1]:0)+(areas[i-20]||0)+(areas[i+20]||0);
- return Math.min(9994,n+Math.floor((n*.042+near*.0019)*(1-n/10000)+rng()))
+ return Math.min(9994,n+Math.floor((n*.042+near*.0019)*fraction*(1-n/10000)+rng()))
  })
  regionalSeed=seed;seed=original
 }
 function tick(){
  if(end)return;
- t+=.25;
- if(t%24===0)regionTick();
+ let wasFrozen=frozen;
+ t+=.25;weather();
+ if(!frozen){activeHours+=.25;if(activeHours>=24||t%24===0){regionTick(activeHours/24);activeHours=0}}
  let here=block;
  saveTown();
  for(let id of towns.keys()){
-  loadTown(id);localTick();saveTown()
+  loadTown(id);
+  if(wasFrozen!==frozen){
+   note(frozen?'Frost • infected are frozen.':'Thaw • infected are moving again.');
+   for(const a of infected){a.last=null;a.reason=''}
+  }
+  localTick();saveTown()
  }
  loadTown(here);
  if(t>=+$('limit').value*24){end=true;run=false}
@@ -163,7 +190,7 @@ function shopX(){return marketX()>=0?-12:12}
 function hidden(p){return p.state==='Hide'&&p.job==='Hide'&&fenced()}
 function raidJob(){return settings.stock>0&&!people.some(p=>p.job==='Raid')?'Raid':'Scavenge'}
 
-const darkness=()=>Math.max(0,-Math.cos((t-5)*Math.PI/12));
+const darkness=()=>clamp((Math.abs((t+8)%24-12)-(sunset-sunrise)/2+1)/2,0,1);
 function busPosition(extra=0){
  return bus?1+17*Math.sin(Math.PI*(bus.work+extra)/(7-bus.skill[5]*.045)):1
 }
@@ -185,7 +212,7 @@ function signals(){
   else if(p.state==='Cook')emit(p.x,p.y,'COOKING',12*volume);
   else if(p.state==='Scavenge'||p.state==='Raid')emit(p.x,p.y,'SEARCHING',17*volume)
  }
- if(dog.species==='Dog'&&infected.some(a=>dist(a,dog)<3))emit(dog.x,dog.y,'BARK',15);
+ if(dog.species==='Dog'&&!frozen&&infected.some(a=>dist(a,dog)<3))emit(dog.x,dog.y,'BARK',15);
  return list
 }
 function investigate(a,live,cues,sight){
@@ -264,11 +291,11 @@ function crisis(group){
 function localTick(){
  for(let o of [...people,...infected,dog]){o.oldX=o.x;o.oldY=o.y}
  if(!people.some(p=>!p.gone))return;
- if(t%12===0&&infected.length<9&&rng()<.25+areas[block]/16000)infected.push({x:rng()*30-15,y:12,age:0});
+ if(!frozen&&t%12===0&&infected.length<9&&rng()<.25+areas[block]/16000)infected.push({x:rng()*30-15,y:12,age:0});
  let live=people.filter(p=>!p.gone);
  if(t%6===0){crisis(live);live=live.filter(p=>!p.gone)}
  const cues=infected.length?signals():[],sight=6-3.5*darkness();
- for(let a of infected){
+ if(!frozen)for(let a of infected){
  a.age+=.25;
  let target=investigate(a,live,cues,sight);
  if(target)move(a,target.x,target.y,a.age<4?.68:.16);
@@ -289,7 +316,7 @@ function localTick(){
  if(p.bite&&t>=p.bite){turn(p,'Turned');continue}
  if(p===bus){p.work+=.25;if(p.work>=7-drive*.045)finish(p);continue}
  let a=null,best=3;
- for(let o of infected)if(dist(p,o)<best){best=dist(p,o);a=o}
+ if(!frozen)for(let o of infected)if(dist(p,o)<best){best=dist(p,o);a=o}
  if(a&&!hidden(p)&&t>=p.immune){
  p.immune=t+1;
  if(best<1.22){
@@ -336,7 +363,7 @@ function update(){
  $('info').textContent=p.gone?'Select another survivor or watch the region.':p===bus?'Bus away on supply run.':'Best skill • '+attrs[p.skill.indexOf(Math.max(...p.skill))]+(dog.species&&dog.owner===sel?' · '+dog.name+' ('+dog.species+')':'')
 }
 for(let j of ['Auto',...Object.keys(jobs)]){let b=document.createElement('button');b.textContent=j;b.onclick=()=>{let p=people[sel];order(p,j==='Auto'?'':j);note(p.name+' • '+j+' selected.');update()};$('actions').append(b)}
-$('limit').onchange=$('reset').onclick=reset;$('play').onclick=()=>{if(end)reset();run=!run;update()};
+$('seasonStart').onchange=$('limit').onchange=$('reset').onclick=reset;$('play').onclick=()=>{if(end)reset();run=!run;update()};
 $('home').onclick=home;$('follow').onclick=()=>focus(sel);$('names').onclick=()=>show=!show;
 $('region').onclick=()=>{zoom=.27;tracking=false};$('wide').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('scene').requestFullscreen();
 onkeydown=e=>{if(e.code==='Space'&&e.target.tagName!=='SELECT'){e.preventDefault();$('play').click()}};
@@ -397,7 +424,8 @@ function human(p,undead=false,base=0){
 }
 function drawPerson(p,undead=false,base=0){
  let {x,y}=p,i=p.i??3,skin=undead?'#8f9c75':['#d29870','#965e42','#e1a977','#8b523a','#cf9262','#f0be91'][i],shirt=undead?'#575c50':colors[i],hair=['#583a2a','#251e1a','#c58e4f','#33231e','#633c22','#45332d'][i],pants=undead?'#363933':'#304052';
- let walking=undead||p.state.startsWith('Walking')||p.panic>t,sit=p.state==='Rest'||base>0;
+ if(undead&&frozen){skin='#c5f1ff';shirt='#78bbdc';hair='#e2f6ff';pants='#5889af'}
+ let walking=undead?!frozen:p.state.startsWith('Walking')||p.panic>t,sit=p.state==='Rest'||base>0;
  let phase=walking?Math.sin(tickTime*9+i)*.29:0;
  let dir=undead?0:Math.atan2((p.ty??y+1)-y,(p.tx??x)-x),a=Math.cos(dir),b=Math.sin(dir);
  function pt(u,v,z){return [x+a*u-b*v,y+b*u+a*v,z+base]}
@@ -418,11 +446,12 @@ function drawPerson(p,undead=false,base=0){
  if(!undead){
  spots.push([project(x,y,base+hip+.25),i]);
  if(show||sel===i||p.bite)tag(x,y,base+hip+1.28,(i===sel?'◆ ':'')+p.name.toUpperCase()+(p.bite?' • BITTEN':''),p.bite?'#ff8071':i===sel?'#ffda72':'#ffffff',i===sel?3:2)
- }else if(show||p.owner||p.age<4)tag(x,y,2.2,(p.owner?p.owner.name+' • TURNED':p.age<4?'RUNNER':'INFECTED')+(show&&p.reason?' • '+p.reason:''),'#ff856e',1)
+ }else if(frozen){if(show)tag(x,y,2.2,(p.owner?p.owner.name+' • ':'')+'FROZEN','#a4edff',1)}
+ else if(show||p.owner||p.age<4)tag(x,y,2.2,(p.owner?p.owner.name+' • TURNED':p.age<4?'RUNNER':'INFECTED')+(show&&p.reason?' • '+p.reason:''),'#ff856e',1)
 }
 function tree(x,y,i){
  box(x+.7,y-.6,.013,3,2.4,0,'#606b40');box(x,y,0,.38,.38,2.6,'#775132');
- let col=['#c56330','#d99835','#a64726','#77843d'][i%4];
+ let col=[['#a3b7ba','#bdcdd3','#d9e4ea','#709085'],['#84b052','#a3c458','#e3acb7','#69934d'],['#557e38','#638c39','#477439','#799b47'],['#c56330','#d99835','#a64726','#77843d']][season][i%4];
  gem(x,y,3,1.54,1.94,col);gem(x+.86,y+.3,2.8,.94,1.22,col);gem(x-.61,y-.67,3.2,1,1.4,col)
 }
 const roomBox=box;
@@ -536,11 +565,11 @@ function world(){
  let bx=busPosition(run?acc:0);
  if(tracking){cx=selected===bus?bx:target.x;cy=selected===bus?3.8:target.y;cy-=.85}
  C=Math.cos(angle);S=Math.sin(angle);U=Math.sin(pitch);V=Math.cos(pitch);K=zoom*43;labels=[];spots=[];
- pixels.fill(shade({'Pine Woods':'#64794b','Waterfront':'#8c9564','Orchards':'#9fa152','Midtown':'#999485','Hillside':'#889655'}[zone(block)]));depth.fill(-1e6);
+ pixels.fill(shade(season===0?'#d4e3ed':season===1?'#94b86d':season===2?'#72954c':{'Pine Woods':'#64794b','Waterfront':'#8c9564','Orchards':'#9fa152','Midtown':'#999485','Hillside':'#889655'}[zone(block)]));depth.fill(-1e6);
  box(0,4,-.05,120,7,0,'#c3b69e');box(0,4,-.04,120,4.7,0,'#615e58');
  for(let i=-23;i<25;i++)box(i*2,4,-.03,1.02,.09,0,'#eac978');
  for(let i=0;i<8;i++)box(-10,2+i*.55,-.02,2.6,.27,0,'#eae0cd');
- for(let [x,y,i] of leaves)box(x,y,.004,.12,.09,0,['#dd8d35','#ba5a2b','#e4b548'][i]);
+ if(season!==2)for(let [x,y,i] of leaves)box(x,y,.004,.12,.09,0,season===0?'#e8f6ff':season===1?'#f3cddd':['#dd8d35','#ba5a2b','#e4b548'][i]);
  [[-12,-6],[-10,-2],[9,-4],[13,0],[15,7],[-8,9],[-14,8],[3,12],[7,-10],[-5,-11],[14,-9],[-19,-3]].forEach(([x,y],i)=>{
   x+=Math.sin(block+i)*1.8;
   if(y<1&&(Math.abs(x-layout())<10||fenced()&&x>=14))return;
@@ -563,10 +592,14 @@ function world(){
  }else{box(x,y,.32,.74,.35,.32,'#9f5428');box(x+.33,y,.51,.35,.36,.35,'#ce8447');box(x+.55,y,.53,.16,.25,.16,'#392a1f');
  for(let j of [-1,1]){box(x+.27,y+j*.18,.59,.18,.07,.27,'#402d22');for(let k of [-1,1])box(x+k*.27,y+j*.12,.03,.09,.09,.33,'#e5bb86')}
  }
- if(show&&zoom>1.3)tag(x,y,1.1,dog.name.toUpperCase()+(dog.species==='Dog'&&infected.some(a=>dist(a,dog)<3)?' !':''),'#fff7cb',1)
+ if(show&&zoom>1.3)tag(x,y,1.1,dog.name.toUpperCase()+(dog.species==='Dog'&&!frozen&&infected.some(a=>dist(a,dog)<3)?' !':''),'#fff7cb',1)
  }
  c.putImageData(img,0,0);
- let night=darkness();rect(0,0,W,H,'rgba(18,27,70,'+night*.42+')');
+ let night=darkness();
+ const lightHour=(t+8)%24;
+ const glow=Math.max(0,1-Math.min(Math.abs(lightHour-sunrise),Math.abs(lightHour-sunset))/1.6);
+ if(glow)rect(0,0,W,H,'rgba(255,149,63,'+glow*.21+')');
+ rect(0,0,W,H,'rgba(18,27,70,'+night*.42+')');
  if(night>0){
   for(const cue of signals())if(cue.light){
    const [x,y]=project(cue.x,cue.y,.4),r=K*(cue.reason==='LAMPS'?7:4);
@@ -590,11 +623,11 @@ function region(){
  spots=[];rect(0,0,W,H,'#434948');
  for(let i=0;i<200;i++){
   let x=i%20*64,y=Math.floor(i/20)*76+(i>=100?40:0),type=zone(i),forest=type==='Pine Woods',field=type==='Orchards';
-  rect(x+1,y+1,62,74,forest?'#526742':field?'#a09454':'#7e875e');
+  rect(x+1,y+1,62,74,season===0?'#d4e3ed':forest?'#526742':field?'#a09454':'#7e875e');
   for(let j=0;j<16;j++){
    let a=x+4+j%4*15,b=y+5+Math.floor(j/4)*17;
    let col=forest?'#354d34':field?'#776938':type==='Midtown'?'#d8c5a2':'#c0ab82';
-   if((j*7+i)%16*625<areas[i])col='#df5a40';
+   if((j*7+i)%16*625<areas[i])col=frozen?'#5299ce':'#df5a40';
    rect(a,b,forest?8:field?7:12,forest?9:14,col)
   }
   if(towns.has(i)||hover===i){
@@ -619,6 +652,9 @@ function smoothWorld(){
 }
 function draw(){
  if(zoom<.52)region();else smoothWorld();
+ const hour=(t+8)%24,phase=hour<sunrise-1||hour>sunset+1?'Night':hour<sunrise+1?'Dawn':hour>sunset-1?'Dusk':'Day';
+ badge(185,79,seasons[season]+' · '+dateLabel+' · '+phase,'#ffe5aa',18);
+ badge(1065,79,temp.toFixed(1)+'°C / '+(temp*1.8+32).toFixed(1)+'°F'+(frozen?'  •  FROZEN':'  •  ACTIVE'),frozen?'#a4edff':'#ffdc89',19);
  badge(114,45,'DAY '+Math.min(day(),+$('limit').value)+'  '+clock(),'#ffcf64',22);
  let alive=2000000-areas.reduce((a,b)=>a+b,0)-[...towns.values()].reduce((n,h)=>n+h.people.filter(p=>p.gone&&!p.left).length,0);
  badge(1124,45,'ALIVE  '+alive.toLocaleString('en-US'),'#fff',22);
@@ -672,7 +708,7 @@ function frame(now){
  let dt=Math.min(.25,(now-last)/1000);last=now;
  if(run){tickTime+=dt;acc+=dt*+$('speed').value;let deadline=performance.now()+18;while(acc>=.25&&!end){tick();acc-=.25;if(performance.now()>deadline){acc%=.25;break}}}
  if(prev!==t){prev=t;update()}
- let key=[block,hover,zoom,cx,cy,angle,pitch,tracking,sel,show,run,t,end,people[sel].job].join(',');
+ let key=[season,temp,frozen,block,hover,zoom,cx,cy,angle,pitch,tracking,sel,show,run,t,end,people[sel].job].join(',');
  if(run||key!==viewKey){draw();viewKey=key}
  requestAnimationFrame(frame)
 }
