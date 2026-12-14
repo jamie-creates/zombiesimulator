@@ -10,12 +10,17 @@
 <div class=panel><small>HOUSEHOLD JOURNAL</small><div id=log></div></div></div>
 <aside><div id=group></div><h2 id=who></h2><div id=status></div><div id=needs></div><h3>ATTRIBUTES</h3><div id=traits></div><h3>GIVE AN ORDER</h3><div id=actions class=row></div><div id=info style="margin-top:10px;color:#b9c5d5"></div></aside></article>
 <details><summary>How to play and how the simulation works</summary>
-Keep the household alive until the final day. Everyone acts independently. Orders override the current task once, then routines resume. Select Auto to cancel. Supplies are shared and used when a task finishes. Orders need simulation time to take effect. Changing duration restarts the run.<br>
+Keep the household alive until the final day. Everyone acts independently. Orders override the current task once, then routines resume. Select Auto to cancel. Supplies are shared and used when a task finishes. Orders need simulation time to take effect. Starting a new run or changing duration rolls six new names and seven skills per person (30–100). The role reflects the strongest skill.<br>
 Scavenge at the market for ingredients and fuel. Cook turns 2 ingredients into 2–5 meals. Drive sends the bus on a supply run for 1 fuel. Better drivers return sooner with more ingredients. Rest restores energy. Eat uses one meal. Tend heals one person. Shelter keeps someone home for six hours.<br>
 Nerve helps avoid panic. Fitness improves recovery. Speed sets travel time. Stamina slows exhaustion. Weapon skill improves the chance of escaping a close encounter unharmed. A bite turns a survivor after six hours unless they finish treatment with a medical kit. New zombies run for four hours, then slow down. The dog alerts people to nearby danger. The region models two million residents in groups, including the six detailed household members. The regional outbreak influences local arrivals. Zoom out to see new outbreaks in red. The population count includes living bitten people. Restart resets all progress.</details>
 </main><script>
-const $=id=>document.getElementById(id),cv=$('map'),c=cv.getContext('2d'),names=['Mara','Owen','Jules','Imani','Theo','Nina'],colors=['#cd593d','#4586a7','#e7ad36','#498375','#8863a3','#d87c55'],attrs=['Nerve','Fitness','Speed','Stamina','Weapon skill','Driving','Cooking'];
-const scores=[[92,64,73,71,60,96,37],[53,88,93,86,42,62,45],[73,52,51,57,48,40,98],[81,71,78,80,88,55,67],[43,91,84,95,71,75,39],[86,60,66,62,55,67,84]];
+const $=id=>document.getElementById(id),cv=$('map'),c=cv.getContext('2d'),colors=['#cd593d','#4586a7','#e7ad36','#498375','#8863a3','#d87c55'],attrs=['Nerve','Fitness','Speed','Stamina','Weapon skill','Driving','Cooking'];
+const namePool='Mara Owen Jules Imani Theo Nina Kai Alex Devon Rowan Remy Sam Quinn Leon Maya Felix Tess Iris Eli Noah Luna Drew Mina Ezra Leo Jade Cleo Juno Finn Aria Hugo Rosa Cole June Luca Sage Zuri Ash Max Dani Noel Wren'.split(' ');
+function rollSkill(previous){
+ let value;
+ do { value=30+Math.floor(Math.random()*71) } while(value===previous);
+ return value
+}
 const jobs={Rest:[-6,-4,3],Eat:[1,-3,.5],Cook:[4,-5,1.5],Scavenge:[10,8,2],Drive:[1,3,4],Tend:[-3,-5,1],Shelter:[-2,-2,6]};
 let people,infected,food,meals,fuel,med,t,seed,run,sel,zoom,cx,cy,tracking,events,areas,acc,show=true,spots=[],end=false,bus,dog;
 const rng=()=>((seed=seed*16807%2147483647)/2147483647),clamp=(a,l,h)=>Math.max(l,Math.min(h,a)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),day=()=>Math.floor(t/24)+1;
@@ -24,10 +29,23 @@ function note(msg){events.unshift('D'+day()+' '+clock()+'  '+msg);events.length=
 function home(){zoom=.95;cx=0;cy=1;tracking=false}
 function focus(i){sel=i;tracking=true;zoom=2.35;update()}
 function reset(){
+ viewKey=null;
+ const previous=people||[];
+ const pool=namePool.filter(n=>!previous.some(p=>p.name===n));
+ const names=colors.map(()=>pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
  seed=196;run=end=false;t=acc=sel=0;food=14;meals=9;fuel=4;med=3;events=[];bus=null;dog={x:0,y:0};home();
- people=names.map((name,i)=>({name,i,x:(i%3)*3-4,y:Math.floor(i/3)*3-3,skill:scores[i],hp:100,energy:82-i*4,full:75-i*5,job:'',state:'At home',bite:0,panic:0,immune:0}));
+ people=names.map((name,i)=>({name,i,x:(i%3)*3-4,y:Math.floor(i/3)*3-3,skill:attrs.map((_,j)=>rollSkill(previous[i]?.skill[j])),hp:100,energy:82-i*4,full:75-i*5,job:'',state:'At home',bite:0,panic:0,immune:0}));
  infected=[{x:8,y:8,age:8},{x:-10,y:5,age:6}];
  areas=Array.from({length:200},(_,i)=>i===132?100:0);
+ people.forEach(({name,i})=>{
+  let button=$('group').children[i];
+  if(!button){
+   button=document.createElement('button');
+   button.onclick=()=>focus(i);
+   $('group').append(button)
+  }
+  button.innerHTML='<i style="background:'+colors[i]+'"></i>'+name
+ });
  note('The Calder crossing is closed. Six neighbors share a shelter.');note('Pepper hears movement near the market.');update()
 }
 function order(p,j){
@@ -109,7 +127,7 @@ function tick(){
 }
 function bars(keys,values){return keys.map((k,i)=>'<div class=line>'+k+'<progress max=100 value='+values[i]+'></progress><span>'+Math.ceil(values[i])+'</span></div>').join('')}
 function update(){
- let p=people[sel];$('who').textContent=p.name+'  /  '+['Driver','Runner','Cook','Scout','Forager','Medic'][sel];
+ let p=people[sel];$('who').textContent=p.name+'  /  '+['Leader','Athlete','Runner','Endurance specialist','Scout','Driver','Cook'][p.skill.indexOf(Math.max(...p.skill))];
  $('status').textContent=p.state+(p.bite&&!p.gone?' • BITTEN · '+(p.bite-t).toFixed(2)+' h':'');
  $('stock').textContent='Food '+food+'   •   Meals '+meals+'   •   Fuel '+fuel+'   •   Kits '+med;
  $('needs').innerHTML=bars(['Health','Fullness','Energy'],[p.hp,p.full,p.energy]);$('traits').innerHTML=bars(attrs,p.skill);
@@ -118,7 +136,6 @@ function update(){
  for(let b of $('actions').children)b.disabled=p.gone||end||p===bus;
  $('info').textContent=p.gone?'Select another survivor or watch the region.':p===bus?'Bus away on supply run.':'Orders last one task. Everyone else acts independently.'
 }
-names.forEach((n,i)=>{let b=document.createElement('button');b.innerHTML='<i style="background:'+colors[i]+'"></i>'+n;b.onclick=()=>focus(i);$('group').append(b)});
 for(let j of ['Auto',...Object.keys(jobs)]){let b=document.createElement('button');b.textContent=j;b.onclick=()=>{let p=people[sel];order(p,j==='Auto'?'':j);note(p.name+' • '+j+' selected.');update()};$('actions').append(b)}
 $('limit').onchange=$('reset').onclick=reset;$('play').onclick=()=>{if(end)reset();run=!run;update()};
 $('home').onclick=home;$('follow').onclick=()=>focus(sel);$('names').onclick=()=>show=!show;
