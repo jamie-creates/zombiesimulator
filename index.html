@@ -135,9 +135,12 @@ function reset(){
  areas=Array.from({length:200},(_,i)=>i===92?100:0);
  createTown(previous);saveTown();makeCamp(51,'Marina');roster();update()
 }
+function startingGear(roll){return roll<.1?1:0}
 function createTown(previous){
  settings={camp:null,cars:1,channel:0,calls:[[],[],[],[]],radio:true,dropTime:-99,nextDrop:0,lights:true,quiet:false,stock:3,gear:0,history:[],cooldown:0};
  seed=(worldSeed+block*7919)%2147483646+1;
+ settings.gear=startingGear(rng());
+ if(settings.gear)note("Found a firearm at home • available to adults.");
  const pool=namePool.filter(n=>!previous.some(p=>p.name===n));
  const count=block===92?6:3+Math.floor(rng()*4);
  const names=Array.from({length:count},()=>pool.splice(Math.floor(rng()*pool.length),1)[0]);
@@ -150,6 +153,7 @@ function createTown(previous){
  return {uid:block*100+i,bonds:new Map(),name,i,look:i,child,career,x:roomX((i%3)*3-4),y:Math.floor(i/3)*3-3,skill,hp:100,energy:82-i*4,full:75-i*5,job:'',state:'At home',bite:0,kills:0,panic:0,immune:0}
  });
  infected=Array.from({length:block===92?2:Math.min(7,Math.floor(areas[block]/capacity[block]*6)+Math.floor(rng()*2))},(_,j)=>({x:j%2?-10:8+j,y:j%2?5+j:8,age:8}));
+ for(const a of infected)if(buildings().some(r=>indoors(a,r)))a.y=5;
  note(title(block)+' • '+count+' residents'+(dog.species?' and '+dog.name+' the '+dog.species.toLowerCase():'')+'.')
 }
 function roster(){
@@ -250,7 +254,82 @@ function finish(p){
  if(j==='Tend'&&med){med--;p.hp=100;msg=p.bite?'healed injuries. Infection is irreversible.':'finished treatment.'}
  if(msg)note(p.name+' '+msg);order(p,'')
 }
-function move(p,x,y,v){let dx=x-p.x,dy=y-p.y,k=Math.min(1,v/(Math.hypot(dx,dy)||1));p.x+=dx*k;p.y+=dy*k}
+// Wall crossings are legal only through the center of the street-facing edge.
+function buildings(){
+ return settings.rooms??=[
+  {x:roomX(-1),y:1,w:7.5,d:8,out:1,until:-1},
+  {x:shopX(),y:6.35,w:3.6,d:5.3,out:-1,until:-1}
+ ]
+}
+function indoors(p,r){
+ const depth=(r.y-p.y)*r.out;
+ return Math.abs(p.x-r.x)<r.w&&depth>0&&depth<r.d
+}
+function clearLine(a,b){
+ for(const r of buildings()){
+  const start=indoors(a,r),finish=indoors(b,r);
+  if(start&&finish)continue;
+  if(start!==finish){
+   const u=(r.y-a.y)/(b.y-a.y);
+   if(r.until>t&&u>=0&&u<=1&&Math.abs(a.x+u*(b.x-a.x)-r.x)<.7)continue;
+   return false
+  }
+  // Clip segment to the open rectangle, allowing travel along its perimeter.
+  const x=a.x-r.x,y=(r.y-a.y)*r.out,dx=b.x-a.x,dy=(a.y-b.y)*r.out;
+  if(!dx&&Math.abs(x)>=r.w||!dy&&(y<=0||y>=r.d))continue;
+  const l=dx?(-r.w-x)/dx:-Infinity,h=dx?(r.w-x)/dx:Infinity;
+  const m=dy?-y/dy:-Infinity,n=dy?(r.d-y)/dy:Infinity;
+  if(Math.max(0,Math.min(l,h),Math.min(m,n))<Math.min(1,Math.max(l,h),Math.max(m,n)))return false
+ }
+ return true
+}
+function waypoint(a,b){
+ if(clearLine(a,b))return b;
+ const nodes=[a,b];
+ for(const r of buildings())for(const side of [-1,1])for(const depth of [-.15,r.d+.15])
+  nodes.push({x:r.x+side*(r.w+.15),y:r.y-r.out*depth});
+ const costs=nodes.map(()=>Infinity),seen=[],first=[];
+ costs[0]=0;
+ for(;;){
+  let i=-1;
+  for(let j=0;j<nodes.length;j++)if(!seen[j]&&costs[j]<(costs[i]??Infinity))i=j;
+  if(i<0)return a;
+  if(i===1)return first[i];
+  seen[i]=true;
+  for(let j=1;j<nodes.length;j++){
+   if(seen[j])continue;
+   const cost=costs[i]+dist(nodes[i],nodes[j]);
+   if(cost<costs[j]&&clearLine(nodes[i],nodes[j])){
+    costs[j]=cost;first[j]=first[i]||nodes[j]
+   }
+  }
+ }
+}
+function move(p,x,y,v){
+ let goal={x,y};
+ const rooms=buildings(),from=rooms.find(r=>indoors(p,r)),to=rooms.find(r=>indoors(goal,r));
+ if(from!==to){
+  const r=from||to,side=from?-r.out:r.out;
+  goal={x:r.x,y:r.y+side*.25};
+  if(dist(p,goal)<.32){
+   if(people.includes(p)&&!p.gone)r.until=t+.5;
+   if(r.until>t)goal.y=r.y-side*.25;
+   else if(!people.includes(p))p.reason='DOOR'
+  }
+ }
+ const next=waypoint(p,goal),k=Math.min(1,v/(dist(p,next)||1));
+ p.x+=(next.x-p.x)*k;p.y+=(next.y-p.y)*k
+}
+function drawDoor(r){
+ const open=r.until>t;
+ for(const side of [-1,1])box(r.x+side*.77,r.y,.03,.13,.23,2.4,'#e6c794');
+ if(open)box(r.x-.7,r.y+r.out*.7,.03,.12,1.4,2.32,'#825434');
+ else{
+  box(r.x,r.y,.03,1.4,.24,2.32,'#714434');
+  box(r.x+.48,r.y+r.out*.16,1,.14,.12,.14,'#ffcf74')
+ }
+ if(show&&zoom>.65)tag(r.x,r.y,2.65,open?'OPEN':'CLOSED',open?'#8cf2be':'#ffe0ae')
+}
 function turn(p,why){
  if(bus===p)bus=null;p.gone=true;p.state=why;p.job='';p.hp=0;
  if(why==='Turned'){p.bite=0;p.z={x:p.x,y:p.y,age:0,owner:p};infected.push(p.z)}
@@ -503,6 +582,7 @@ function signals(){
  function emit(x,y,reason,radius,light=false){
   if(radius>0)list.push({x,y,reason,radius,light})
  }
+ if(settings.shot?.until>t)emit(settings.shot.x,settings.shot.y,"GUNSHOT",35);
  if(settings.lights)emit(layout(),-3,'LAMPS',night*21,true);
  if(bus){
   const x=busPosition();
@@ -521,7 +601,7 @@ function signals(){
 }
 function investigate(a,live,cues,sight){
  let target=null,best=sight;
- for(const p of live)if(!p.bite&&p!==bus&&!hidden(p)&&dist(a,p)<best){best=dist(a,p);target=p}
+ for(const p of live)if(!p.bite&&p!==bus&&!hidden(p)&&clearLine(a,p)&&dist(a,p)<best){best=dist(a,p);target=p}
  if(target){
   a.last={x:target.x,y:target.y,until:t+1};a.reason='CHASE';return target
  }
@@ -605,7 +685,15 @@ function bitten(p){
 }
 function encounter(p,a){
  const bonus=dog.species==='Dog'&&dist(dog,p)<2?.12:0;
- if(rng()>.42+p.skill[4]*.005+bonus){p.panic=t+.5;return}
+ if(!clearLine(p,a))return;
+ if(settings.shotTick!==t){settings.shotTick=t;settings.usedGear=0}
+ const armed=!p.child&&settings.usedGear<settings.gear;
+ if(armed){
+  settings.usedGear++;
+  settings.shot={x:p.x,y:p.y,until:t+.75};
+  note(p.name+' fired • nearby infected can hear it.')
+ }
+ if(rng()>Math.min(.99,.42+p.skill[4]*.005+bonus+(armed?.22:0))){p.panic=t+.5;return}
  if(p.child){p.panic=t+.5;return}
  const index=infected.indexOf(a);
  if(index<0)return;
@@ -618,6 +706,7 @@ function encounter(p,a){
 // Check each movement segment, including fast movers that cross between ticks.
 const contactDistance=.62;
 function touches(a,b){
+ if(!clearLine(a,b))return false;
  const x=a.oldX??a.x,y=a.oldY??a.y,dx=a.x-x,dy=a.y-y;
  const u=clamp(((b.x-x)*dx+(b.y-y)*dy)/(dx*dx+dy*dy||1),0,1);
  return Math.hypot(x+dx*u-b.x,y+dy*u-b.y)<=contactDistance
@@ -647,7 +736,7 @@ function localTick(){
  a.age+=.25;
  let target=investigate(a,live,cues,sight);
  if(target)move(a,target.x,target.y,a.age<4?.68:.16);
- else {a.x+=rng()-.5;a.y+=rng()-.5}
+ else move(a,a.x+rng()-.5,a.y+rng()-.5,.71)
  for(let p of live)if(p!==bus&&!hidden(p)&&touches(a,p))bitten(p)
  }
  let lead=live.find(p=>p.i===dog.owner&&p!==bus)||live.find(p=>p!==bus);
@@ -665,7 +754,7 @@ function localTick(){
 
  if(p===bus){p.work+=.25;if(p.work>=7-drive*.045)finish(p);continue}
  let a=null,best=3;
- if(!frozen)for(let o of infected)if(dist(p,o)<best){best=dist(p,o);a=o}
+ if(!frozen)for(let o of infected)if(dist(p,o)<best&&clearLine(p,o)){best=dist(p,o);a=o}
  if(a&&!hidden(p)&&t>=p.immune){
  p.immune=t+1;
  if(best<1.72){
@@ -887,7 +976,7 @@ function shelter(){
    roomBox(x+i,1.06,.9,1.95,.15,1.44,settings.lights&&darkness()>.4?'#ffcd75':'#416374');
    roomBox(x+i,1.16,.9,.09,.05,1.44,'#fff2df')
   }
-  roomBox(x,1.08,.03,1.4,.19,2.36,'#593e32');
+
   if(show)tag(x,-3,5.7,'HOME · '+people.filter(p=>!p.gone).length);
   return
  }
@@ -1442,7 +1531,7 @@ function world(){
  });
  scenery();}
  facilities();
- shelter();if(settings.cars)vehicle(bx,3.8);drawRelief();
+ shelter();for(const r of buildings())drawDoor(r);if(settings.cars)vehicle(bx,3.8);drawRelief();
  let mx=marketX();box(mx,9.7,0,6,4,.1,'#c5b69d');
  for(let i=0;i<5;i++){box(mx-2+i,10,.11,.94,1,.9,'#986336');gem(mx-2+i,10,1.09,.34,.31,i%2?'#c4422a':'#8eaa3c')}
  if(show&&zoom>.32)tag(mx,10,2,'MARKET');
