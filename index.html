@@ -8,7 +8,7 @@
 <nav><button id=minus>−</button><button id=plus>+</button><button id=follow>Follow</button><button id=home>Neighborhood</button><button id=region>Region</button><button onclick="visit(104)">Downtown</button><button onclick="visit(124)">Stadiums</button><button onclick="visit(144)">SoDo</button><button id=startBlock>Bridlewood</button><button onclick="visit(72)">Rose Hill</button><button onclick="visit(110,true)">SR 520</button><button onclick="visit(150,true)">I-90</button><select id=places aria-label="Visited locations"></select><button id=names>Labels</button><button onclick="angle-=.4">↶</button><button onclick="angle+=.4">↷</button><button id=wide>⛶</button></nav>
 <div class=row id=cityStats></div><div class=panel style="margin-top:10px"><div class=row><small>CAMP RADIO</small><button id=radio>Radio</button><select id=station aria-label="Destination camp"></select><button id=walk>Walk</button><button id=car>Car</button><button id=arrival>View destination</button></div><p id=listen></p><div class=row><b id=dispatch></b><span id=campInfo></span><button id=campView>View camp</button></div><details><summary>Radio messages</summary><div id=bulletins></div></details></div><div id=help>Region → click any block to visit • Scroll or pinch to zoom • Drag past a street edge to visit an adjacent sector • Right-drag to orbit • Select a person to follow • Space to pause</div>
 <div class=panel><small>HOUSEHOLD JOURNAL</small><div id=log></div><details><summary id=crisisTitle>Household crises</summary><div id=history></div></details></div></div>
-<aside><div id=group></div><h2 id=who></h2><div id=status></div><div id=kills></div><div id=needs></div><h3>ATTRIBUTES</h3><div id=traits></div><h3>LOCAL SITES</h3><div id=local></div><h3>GIVE AN ORDER</h3><div id=actions class=row></div><h3>HOUSEHOLD</h3><div class=row><button id=lights></button><button id=quiet></button></div><p id=alert></p><div id=info style="margin-top:10px;color:#b9c5d5"></div></aside></article>
+<aside><div id=group></div><h2 id=who></h2><div id=status></div><div id=kills></div><div id=needs></div><h3>ATTRIBUTES</h3><div id=traits></div><h3>TRUST · OUT OF 10</h3><div id=bonds style="max-height:165px;overflow:auto"></div><small>Higher trust makes nearby survivors more willing to share meals and give first aid.</small><h3>LOCAL SITES</h3><div id=local></div><h3>GIVE AN ORDER</h3><div id=actions class=row></div><h3>HOUSEHOLD</h3><div class=row><button id=lights></button><button id=quiet></button></div><p id=alert></p><div id=info style="margin-top:10px;color:#b9c5d5"></div></aside></article>
 <details><summary>How to play and how the simulation works</summary>
 An adult can build a camp in three hours. Households also start building automatically during danger. Camp rest boosts energy. Kirkland Marina starts with a camp. Radio lists camps that are broadcasting. Choose a resident and a destination, then walk or drive to relocate permanently. In a crisis, adults without a camp can follow a broadcast autonomously if another adult can stay behind. A car uses 1 fuel and moves to the destination. Trips follow sector links on the map and are safe in transit. Children can walk but cannot drive. Bitten residents cannot relocate. The Guard mobilizes when any sector reaches 12% infected, or a household faces five infected or two active bites. Six hours later it opens a stadium camp and bridge relief stations, and resupplies camps daily.<br>Changing the starting season restarts the game. Seasons follow a 365-day year. The region shares one temperature. Below 0°C (32°F), infected freeze, regional spread stops and no new infected arrive. Exactly at freezing they keep their current state. Above freezing they thaw. Existing bites still progress and anyone who turns in the cold freezes immediately. The 200 sectors form a stylized map. City totals and average land densities use the 2020 US Census (QuickFacts). Sector boundaries, housing, local weights, routes and outbreak behavior are fictional. The two modeled crossings link Seattle and the Eastside via SR 520 and I-90. City buttons show remaining residents and open a central sector. Visit any of 200 blocks. Each household is generated on first visit and keeps acting while you are away. Select an earlier stop in the location menu. Gold marks the current block, teal marks previous visits, red marks infection. Children can eat, rest, seek treatment or shelter. Adults have civilian occupations and independent skills. Everyone acts independently. Orders override the current task once, then routines resume. Select Auto to cancel. Supplies are shared and used when a task finishes. Orders need simulation time to take effect. Starting a new run or changing duration rolls new names and seven skills per person (30–100). Occupations are randomized. The strongest skill is shown separately.<br>
 Scavenge at the market for ingredients and fuel. Cook turns 2 ingredients into 2–5 meals. Drive sends the vehicle on a supply run for 1 fuel. Better drivers return sooner with more ingredients. Rest restores energy. Eat uses one meal. Tend heals one person. Shelter keeps someone home for six hours.<br>
@@ -147,7 +147,7 @@ function createTown(previous){
  people=names.map((name,i)=>{
  let child=i>=2&&rng()<.22,career=child?'Child · No job':pick(careers);
  let skill=attrs.map((_,j)=>rollSkill(previous[i]?.skill[j]));
- return {name,i,look:i,child,career,x:roomX((i%3)*3-4),y:Math.floor(i/3)*3-3,skill,hp:100,energy:82-i*4,full:75-i*5,job:'',state:'At home',bite:0,kills:0,panic:0,immune:0}
+ return {uid:block*100+i,bonds:new Map(),name,i,look:i,child,career,x:roomX((i%3)*3-4),y:Math.floor(i/3)*3-3,skill,hp:100,energy:82-i*4,full:75-i*5,job:'',state:'At home',bite:0,kills:0,panic:0,immune:0}
  });
  infected=Array.from({length:block===92?2:Math.min(7,Math.floor(areas[block]/capacity[block]*6)+Math.floor(rng()*2))},(_,j)=>({x:j%2?-10:8+j,y:j%2?5+j:8,age:8}));
  note(title(block)+' • '+count+' residents'+(dog.species?' and '+dog.name+' the '+dog.species.toLowerCase():'')+'.')
@@ -185,8 +185,37 @@ function order(p,j){
  if(j){let [x,y]=jobs[j];if(j==='Build camp'||j==='Camp rest'){[x,y]=campXY();y+=1.65}
  else if(j==="Raid")x=shopX();else if(j==="Hide"){x=18;y=block===92?-13:-3}else if(j==="Scavenge")x=marketX();else if(j!=="Drive")x=roomX(x);p.tx=x+(p.i%3-1)*.68;p.ty=y+Math.floor(p.i/3)*.66}
 }
+// Stable identities survive camp transfers. Reading relationships never advances the simulation RNG.
+function trust(p,q){
+ if(!p.bonds.has(q.uid)){
+  const r=randomStream(1+(worldSeed+p.uid*7919+q.uid*104729)%2147483646);
+  r();p.bonds.set(q.uid,2+Math.floor(r()*7))
+ }
+ return p.bonds.get(q.uid)
+}
+function changeTrust(p,q,n){
+ p.bonds.set(q.uid,clamp(trust(p,q)+n,0,10))
+}
+function aid(p,group){
+ if(p.child||p.gone||p===bus||p.energy<15||p.hp<35||p.full<24||p.panic>t||hidden(p)||p.state==='Rest')return;
+ const candidates=group.filter(q=>q!==p&&!q.gone&&q!==bus&&!hidden(q)&&dist(p,q)<=2.8&&
+  ((med&&q.hp<70)||(meals&&q.full<35))&&q.lastAid!==t);
+ const score=q=>trust(p,q)*4+100-Math.min(med?q.hp:100,meals?q.full:100);
+ const q=candidates.sort((a,b)=>score(b)-score(a))[0];
+ if(!q)return;
+ const bond=trust(p,q);
+ if(rng()>=.04+.09*bond)return;
+ const heal=med&&q.hp<70&&(q.full>=35||!meals||q.hp<=q.full);
+ if(heal){med--;q.hp=Math.min(100,q.hp+45)}
+ else{meals--;q.full=100}
+ q.lastAid=t;p.energy-=2;
+ changeTrust(q,p,2);changeTrust(p,q,1);
+ note(p.name+(heal?' treated ':' shared a meal with ')+q.name+' • '+q.name+' now trusts '+p.name+' '+trust(q,p)+'/10.')
+}
+function clearHead(p,roll){return roll<p.skill[0]/100}
 function auto(p){
  // Hunger and safety interrupt routine work. Keep the choice of runners shuffled.
+ if(p.hp<48&&med&&clearHead(p,rng()))return order(p,'Tend');
  if(p.full<32&&meals)return order(p,'Eat');
  if(!frozen&&fenced()&&infected.some(a=>dist(a,p)<4)&&!p.child&&p.skill[0]<58)return order(p,'Hide');
  if(p.energy<22||darkness()>.65&&p.energy<74&&p.full>36)return order(p,settings.camp&&!p.child?'Camp rest':'Rest');
@@ -481,11 +510,13 @@ function crisis(group){
    const k=!med&&h.med?'med':h.meals?'meals':h.food?'food':'med';
    const n=Math.min(h[k],k==='med'?1:3);
    h[k]-=n;if(k==='med')med+=n;else if(k==='food')food+=n;else meals+=n;
+   for(const resident of h.people)if(!resident.gone)changeTrust(resident,p,-4);
    record(h,'Residents of '+code(block)+' took '+n+' '+k+' from this household.');
    record(here,prefix+' raided '+code(id)+' for '+n+' '+k+'.');return
   }
   if(adults.length>1){
    const victim=pick(adults.filter(o=>o!==p));
+   for(const witness of group)if(witness!==p&&!witness.gone)changeTrust(witness,p,witness===victim?-6:-3);
    if(stress>=.65&&rng()<.22){
     turn(victim,'Killed in a fight');
     record(here,prefix+' killed '+victim.name+' in a dispute over supplies.')
@@ -552,6 +583,7 @@ function localTick(){
   }
   crisis(live);live=live.filter(p=>!p.gone)
  }
+ if(t%1===0)for(const helper of live)aid(helper,live);
  const cues=infected.length?signals():[],sight=6-3.5*darkness();
  if(!frozen)for(let a of infected){
  a.age+=.25;
@@ -596,6 +628,19 @@ function localTick(){
  if(!p.job)auto(p);
  let j=p.job;
  if(Math.hypot(p.x-p.tx,p.y-p.ty)>.02){
+ // Compare the next step with two detours when walking toward danger.
+ if(a&&best>1.72&&clearHead(p,rng())){
+  const dx=p.tx-p.x,dy=p.ty-p.y,len=Math.hypot(dx,dy);
+  const step=Math.min(len,(.5+speed*.008)*(settings.quiet?.75:1)*(p.energy<10?.5:1));
+  const options=[0,1.25,-1.25,2,-2].map(r=>{
+   const x=p.x+step*(dx*Math.cos(r)-dy*Math.sin(r))/len;
+   const y=p.y+step*(dy*Math.cos(r)+dx*Math.sin(r))/len;
+   const clearance=Math.min(...infected.map(z=>Math.hypot(x-z.x,y-z.y)));
+   return {x,y,cost:Math.hypot(x-p.tx,y-p.ty)+4*Math.max(0,2.4-clearance)}
+  });
+  const next=options.reduce((u,v)=>u.cost<v.cost?u:v);
+  if(next!==options[0]){p.state='Walking around danger • '+j;move(p,next.x,next.y,step);continue}
+ }
  p.state='Walking • '+j;move(p,p.tx,p.ty,(.5+speed*.008)*(settings.quiet?.75:1)*(p.energy<10?.5:1));continue
  }
  if(j==='Drive'){if(!fuel||bus||!settings.cars){order(p,'');continue}fuel--;bus=p;p.state='Driving';continue}
@@ -636,6 +681,12 @@ function update(){
  $('stock').textContent='Food '+food+'   •   Meals '+meals+'   •   Fuel '+fuel+'   •   Kits '+med;
  $('kills').textContent='Zombie kills • '+p.name+' '+p.kills+' / Household '+people.reduce((sum,o)=>sum+o.kills,0);
  $('needs').innerHTML=bars(['Health','Fullness','Energy'],[p.hp,p.full,p.energy]);$('traits').innerHTML=bars(attrs,p.skill);
+ const peers=people.filter(q=>q!==p&&!q.gone);
+ $('bonds').innerHTML=p.gone?'Away from group':!peers.length?'No companions nearby':
+ '<div style="color:#a3cbd4;display:grid;grid-template-columns:1fr 3em 4em"><span>Person</span><span>From '+p.name+'</span><span>To '+p.name+'</span></div>'+peers.map(q=>{
+  const n=trust(p,q),back=trust(q,p),color=n<4?'#ff897c':n<7?'#ffd275':'#8fe5bc';
+  return '<div style="display:grid;grid-template-columns:1fr 3em 4em;padding:4px 0;border-bottom:1px solid #ffffff18"><span>'+q.name+'</span><b style="color:'+color+'">'+n+'</b><span>↩ '+back+'</span></div>'
+ }).join('');
  $('log').innerHTML=events.join('<br>');$('play').textContent=end?'Replay':run?'Ⅱ Pause':t?'▶ Resume':'▶ Start';
  [...$('group').children].forEach((b,i)=>{b.className=i===sel?'active':'';b.style.opacity=people[i].gone?.5:1});
  for(let b of $('actions').children)b.disabled=p.gone||end||p===bus||!allowed(p,b.textContent);
