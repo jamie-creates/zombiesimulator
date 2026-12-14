@@ -183,9 +183,14 @@ function order(p,j){
  if(bus===p)bus=null;
  p.job=j;p.work=0;p.state=j?'Heading to '+j.toLowerCase():'Choosing a task';
  if(j){let [x,y]=jobs[j];if(j==='Build camp'||j==='Camp rest'){[x,y]=campXY();y+=1.65}
- else if(j==="Scavenge")x=marketX();else if(j!=="Drive")x=roomX(x);p.tx=x+(p.i%3-1)*.68;p.ty=y+Math.floor(p.i/3)*.66}
+ else if(j==="Raid")x=shopX();else if(j==="Hide"){x=18;y=block===92?-13:-3}else if(j==="Scavenge")x=marketX();else if(j!=="Drive")x=roomX(x);p.tx=x+(p.i%3-1)*.68;p.ty=y+Math.floor(p.i/3)*.66}
 }
 function auto(p){
+ // Hunger and safety interrupt routine work. Keep the choice of runners shuffled.
+ if(p.full<32&&meals)return order(p,'Eat');
+ if(!frozen&&fenced()&&infected.some(a=>dist(a,p)<4)&&!p.child&&p.skill[0]<58)return order(p,'Hide');
+ if(p.energy<22||darkness()>.65&&p.energy<74&&p.full>36)return order(p,settings.camp&&!p.child?'Camp rest':'Rest');
+ if(!p.child&&food>=2&&meals<2&&!people.some(o=>o.job==='Cook'))return order(p,'Cook');
  let j=allowed(p,'Build camp')&&(infected.length>=2||areas[block]>.05*capacity[block]||t>24)?'Build camp':
  settings.camp&&p.energy<35?'Camp rest':p.full<40&&meals?'Eat':p.energy<29?'Rest':p.hp<72&&med?'Tend':
  p.child?(p.energy<60?'Rest':'Shelter'):
@@ -577,7 +582,17 @@ function localTick(){
  encounter(p,a);
  }else if(rng()>nerve/100+(dog.species==="Dog"&&dist(dog,p)<2?.18:0)){p.panic=t+.75}
  }
- if(t<p.panic){p.state='Panicking';move(p,roomX(-1),-3,.6);continue}
+ if(t<p.panic){
+  p.state='Panicking';
+  if(a)move(p,clamp(2*p.x-a.x,-20,20),clamp(2*p.y-a.y,-10,12),.62);
+  else move(p,roomX(-1),-3,.6);
+  continue
+ }
+ if(p.job==='Shelter'&&(p.full<37&&meals||p.energy<28))order(p,'');
+ if(p.child&&p.job==='Shelter'&&!frozen&&infected.some(z=>dist(z,p)<6)){
+  const adult=live.filter(o=>!o.child&&!o.gone&&!o.bite&&o!==bus&&o.y<2).sort((u,v)=>dist(u,p)-dist(v,p))[0];
+  if(adult){p.tx=adult.x+.55;p.ty=adult.y+.45;p.energy=Math.min(100,p.energy+.32)}
+ }
  if(!p.job)auto(p);
  let j=p.job;
  if(Math.hypot(p.x-p.tx,p.y-p.ty)>.02){
@@ -719,7 +734,54 @@ function tree(x,y,i){
  gem(x,y,3,1.54,1.94,col);gem(x+.86,y+.3,2.8,.94,1.22,col);gem(x-.61,y-.67,3.2,1,1.4,col)
 }
 const roomBox=box;
+// Cut away the structure under the camera, including rotated lots.
+function insideView(x,y,w,d){
+ return zoom>=.61&&Math.abs(cx-x)<w/2+3&&Math.abs(cy-y)<d/2+3
+}
+function furnished(x,y,w,d,k,office=false){
+ const floor=office?'#b9c5c3':['#ae7953','#be996c','#b48c72'][k%3];
+ const fabric=['#43747a','#975346','#58678e','#80884d'][k%4];
+ const draw=(a,b,z,l,m,h,col)=>box(x+a,y+b,z,l,m,h,col);
+ for(let j=0;j<12;j++)draw(0,d*((j+.5)/12-.5),0,w,d/12-.015,.09,floor);
+ const sx=S>=0?-1:1,sy=C>=0?-1:1;
+ // Camera depth in world space is proportional to S*x+C*y.
+ draw(0,sy*d/2,0,w,.15,2.55,'#e4d6bc');
+ draw(sx*w/2,0,0,.15,d,2.55,'#d2bd9e');
+ for(let a of [-1,1]){
+  draw(a*w*.26,sy*(d/2-.1),.87,1.65,.08,1.25,'#537989');
+  draw(a*w*.26,sy*(d/2-.15),.87,.08,.06,1.25,'#fff0db');
+ }
+ draw(0,0,.1,3.4,2.5,.025,fabric);
+ draw(0,0,.13,3,2.1,.025,'#e1bb82');
+ if(office){
+  for(let a of [-1,1])for(let b of [-1,1]){
+   let u=a*w*.24,v=b*d*.24;
+   draw(u,v,.1,1.9,.84,.76,'#775641');draw(u,v,.87,.88,.14,.62,'#25373d');
+   draw(u,v+.8,.1,.65,.65,.52,fabric)
+  }
+ }else{
+  draw(-2,-1,.1,1.85,2.85,.44,'#fff2dd');draw(-2,-.65,.55,1.89,2.12,.12,fabric);
+  draw(-2,-2,.55,1.38,.56,.18,'#fff8e6');
+  draw(1.52,-2.42,.1,3,1,.89,'#875b40');draw(1.52,-2.42,1,3.1,1,.08,'#f6dfbc');
+  draw(2.52,-2.4,1.09,.64,.63,.045,'#344145');
+  draw(.82,.22,.15,1.4,.86,.62,'#865239');
+  for(let a of [-1,1])draw(.82+a*.38,.22,.78,.38,.38,.04,'#fff3dc');
+  draw(.6,1.93,.1,3.2,1,.52,fabric);draw(.6,2.39,.59,3.2,.24,.68,fabric)
+ }
+}
 function shelter(){
+ if(!insideView(roomX(-1),-3,15,8)){
+  const x=roomX(-1);
+  roomBox(x,-3,0,15,8,3.15,['#ead8b7','#ac6650','#82999f','#dbbb85'][style()]);
+  roof(x,-3,7.8,4.3,3.15,2.35,season===0?'#dae4e8':'#514d50');
+  for(let i of [-6,-3,3,6]){
+   roomBox(x+i,1.06,.9,1.95,.15,1.44,settings.lights&&darkness()>.4?'#ffcd75':'#416374');
+   roomBox(x+i,1.16,.9,.09,.05,1.44,'#fff2df')
+  }
+  roomBox(x,1.08,.03,1.4,.19,2.36,'#593e32');
+  if(show)tag(x,-3,5.7,'HOME · '+people.filter(p=>!p.gone).length);
+  return
+ }
  const tint=['#537e86','#b35a49','#8b749f','#757f42','#336888'][block%5];
  const box=(x,y,z,w,h,t,col)=>roomBox(roomX(x),y,z,w,h,t,col==='#537e86'?tint:col);
 
@@ -778,6 +840,10 @@ function vehicle(x,y){
 let leaves=Array.from({length:470},(_,i)=>[Math.sin(i*323)*19,Math.cos(i*77)*11.5,i%3]);
 function facilities(){
  const x=shopX(),name=site(),tint=name==='Clinic'?'#428e90':name==='Grocery'?'#b54631':'#545e6e';
+ if(!insideView(x,9,7.2,5.3)){
+  box(x,9,0,7.2,5.3,3,'#e2d0b0');box(x,9,3,7.6,5.65,.34,tint);
+  for(let side of [-1,1])box(x,9+side*2.67,.37,6.4,.12,2,'#41616a')
+ }
  box(x,9,.04,7.2,5.3,.1,'#c4b795');
  box(x,11.5,.14,7,.22,2.8,'#ccb99c');
  box(x-3.5,9,.14,.18,5,2.8,'#b7a891');
@@ -789,6 +855,7 @@ function facilities(){
  if(name==='Clinic'){box(x-3.5,9,2.9,.3,1.9,.56,'#e94c41');box(x-3.5,9,2.35,.31,.56,1.7,'#e94c41')}
  if(show&&zoom>.32)tag(x,9,3.4,name.toUpperCase()+' · '+settings.stock);
  if(!fenced())return;
+local(0,block===92?-10:0,0,()=>{
  box(18,-3,.03,6,6,0,'#a89568');
  for(let i=0;i<=6;i++)for(let j of [-1,1]){
   box(15+i,-3+j*3,0,.14,.14,1.72,'#65482f');
@@ -799,6 +866,7 @@ function facilities(){
   box(18+j*3,-3,z,.13,6,.16,'#bb9061')
  }
  if(show&&zoom>.32)tag(18,-3,2,'REFUGE')
+ })
 }
 function cedar(x,y,h){
  box(x,y,0,.32,.32,h*.65,'#694938');
@@ -856,7 +924,7 @@ function district(){
  for(let j=-count;j<=count;j++){
   let k=block*17+j+8,x=j*spacing+(block%4)-1.5,y=-17-k%3*.5;
   if(wood||hill||(!urban&&zone(block)!=='Orchards'&&k%4)){
-   house(x,y,k,wood);
+   if(insideView(x,y,7,6))furnished(x,y,7,6,k);else house(x,y,k,wood);
    if(wood){cedar(x-5.4,y+3,7+k%3);cedar(x+3,y-4,8);cedar(x-3,y-5,9)}
    else if(k%2)tree(x+3.7,y+4,k);
    if(hill||k%3===0)car(x,-10,k)
@@ -866,6 +934,7 @@ function district(){
    if(id===2)h=2+k%2;
    if(id===3&&urban)h+=3;
    let glass=id===3||id===2;
+   if(insideView(x,y,8,7)){furnished(x,y,8,7,k,true);continue}
    box(x,y,.01,8,7,h*2.8,glass?'#637784':'#ae7758');
    for(let f=0;f<h;f++){
     box(x,y,2.8*f+2.6,8.18,7.18,.17,'#c4bcb0');
@@ -995,6 +1064,7 @@ function lot(x,y,rot,k,big=false){
  const p=project(x,y,2);if(p[0]<-K*11||p[0]>W+K*11||p[1]<-K*11||p[1]>H+K*11)return;
  local(x,y,rot,()=>{
   box(1,-1,.014,big?17:10,9,0,season===0?'#c6d5d8':'#596649');
+  if(insideView(0,0,big?8:7,6)){furnished(0,0,big?8:7,6,k);return}
   house(0,0,k,big);
   if(big||k%3===0){
    box(-2,-2,0,5,6,3.2,k%2?'#976745':'#b6b0a0');
@@ -1083,6 +1153,7 @@ function rosePlan(){
  if(show&&zoom<.34){tag(-9,34,2,'NE 85TH ST','#ffdd88',3);tag(20,-16,2,'124TH AVE NE')}
 }
 function tower(x,y,w,d,h,k,glass){
+ lots.push([x,y,4]);if(insideView(x,y,w,d)){furnished(x,y,w,d,k,true);return}
  const wall=glass?['#477181','#708f96','#698e9b','#3f6374'][k%4]:['#a87f60','#89604c','#af967c','#c0b09c'][k%4];
  const pane=darkness()>.5&&k%2?'#e3b874':glass?'#94b9c1':'#3c535e';
  box(x+2,y-2,.01,w+3,d+3,0,'#555958');box(x,y,.05,w,d,h,wall);
@@ -1513,11 +1584,11 @@ cv.onpointerup=e=>{
  if(zoom<.105){openPoint(x,y);return}
  for(let [[u,v],id] of spots){let n=Math.hypot(x-u,y-v);if(n<nearest){nearest=n;i=id}}
  if(i>=0&&nearest<Math.min(60,22+zoom*12))focus(i);
- else if(zoom<.54){
+ else if(zoom<.61){
   const dx=(x-640)/K,dy=(y-400)/K/U;
   tracking=false;cx+=dx*C+dy*S;cy+=-dx*S+dy*C;zoom=.71;
-  let best=10,px=cx,py=cy;
-  for(const [u,v,h] of lots){let d=Math.hypot(px-u,py-v+h/2);if(d<best){best=d;cx=u;cy=v;zoom=block===124?.41:.78}}
+  let best=9,px=cx,py=cy;
+  for(const [u,v,h] of [[roomX(-1),-3,4],[shopX(),9,3],...(special(block)?lots:[])]){let d=Math.hypot(px-u,py-v+h/2);if(d<best){best=d;cx=u;cy=v;zoom=1.45}}
  }
 };
 let last=performance.now(),prev=-1,viewKey;
