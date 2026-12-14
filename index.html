@@ -8,11 +8,11 @@
 <nav><button id=minus>−</button><button id=plus>+</button><button id=follow>Follow</button><button id=home>Neighborhood</button><button id=region>Region</button><button id=startBlock>Starting home</button><select id=places aria-label="Visited locations"></select><button id=names>Labels</button><button onclick="angle-=.4">↶</button><button onclick="angle+=.4">↷</button><button id=wide>⛶</button></nav>
 <div id=help>Region → click any block to visit • Scroll or pinch to zoom • Drag to pan • Right-drag to orbit • Select a person to follow • Space to pause</div>
 <div class=panel><small>HOUSEHOLD JOURNAL</small><div id=log></div><details><summary id=crisisTitle>Household crises</summary><div id=history></div></details></div></div>
-<aside><div id=group></div><h2 id=who></h2><div id=status></div><div id=needs></div><h3>ATTRIBUTES</h3><div id=traits></div><h3>LOCAL SITES</h3><div id=local></div><h3>GIVE AN ORDER</h3><div id=actions class=row></div><h3>HOUSEHOLD</h3><div class=row><button id=lights></button><button id=quiet></button></div><p id=alert></p><div id=info style="margin-top:10px;color:#b9c5d5"></div></aside></article>
+<aside><div id=group></div><h2 id=who></h2><div id=status></div><div id=kills></div><div id=needs></div><h3>ATTRIBUTES</h3><div id=traits></div><h3>LOCAL SITES</h3><div id=local></div><h3>GIVE AN ORDER</h3><div id=actions class=row></div><h3>HOUSEHOLD</h3><div class=row><button id=lights></button><button id=quiet></button></div><p id=alert></p><div id=info style="margin-top:10px;color:#b9c5d5"></div></aside></article>
 <details><summary>How to play and how the simulation works</summary>
 Changing the starting season restarts the game. Seasons follow a 365-day year. The region shares one temperature. Below 0°C (32°F), infected freeze, regional spread stops and no new infected arrive. Exactly at freezing they keep their current state. Above freezing they thaw. Existing bites still progress and anyone who turns in the cold freezes immediately. Visit any of 200 blocks. Each household is generated on first visit and keeps acting while you are away. Select an earlier stop in the location menu. Gold marks the current block, teal marks previous visits, red marks infection. Children can eat, rest, seek treatment or shelter. Adults have civilian occupations and independent skills. Everyone acts independently. Orders override the current task once, then routines resume. Select Auto to cancel. Supplies are shared and used when a task finishes. Orders need simulation time to take effect. Starting a new run or changing duration rolls new names and seven skills per person (30–100). Occupations are randomized. The strongest skill is shown separately.<br>
 Scavenge at the market for ingredients and fuel. Cook turns 2 ingredients into 2–5 meals. Drive sends the bus on a supply run for 1 fuel. Better drivers return sooner with more ingredients. Rest restores energy. Eat uses one meal. Tend heals one person. Shelter keeps someone home for six hours.<br>
-Food shortages, widespread hunger or untreated emergencies raise household stress. At 45% or higher, an adult may make a desperate decision every six hours. Lower nerve raises the odds. Adults may panic, leave, fight over supplies or raid a visited household within three blocks. Severe fights can be fatal. Departures count as alive but leave play. Check Crisis history for details.<br>Raid searches the local shop. Each has three caches per run. Available adults choose supply runs in random order. Clinics provide kits, groceries provide food, and gun shops add firearms to shared inventory only. Scavenge still uses the outdoor market. Hide sends a resident to a fenced yard for six safe hours after arrival. The trip there is exposed. Infected chase nearby people first. Otherwise they investigate the strongest nearby signal, then search the last known location for up to two hours. Shelter lamps and bus headlights attract them after dusk. Quiet mode softens footsteps, cooking and scavenging sounds but slows walking by 25%. It cannot silence a running engine, a bark or panic. Settings apply to the selected block.<br>Nerve helps avoid panic. Fitness improves recovery. Speed sets travel time. Stamina slows exhaustion. Weapon skill improves the chance of escaping a close encounter unharmed. A bite turns a survivor after six hours unless they finish treatment with a medical kit. New zombies run for four hours, then slow down. A dog alerts people to nearby danger. The region models two million residents in groups, with individually simulated households in visited blocks. The regional outbreak influences local arrivals. Zoom out to see new outbreaks in red. The population count includes living bitten people. Restart resets all progress.</details>
+Food shortages, widespread hunger or untreated emergencies raise household stress. At 45% or higher, an adult may make a desperate decision every six hours. Lower nerve raises the odds. Adults may panic, leave, fight over supplies or raid a visited household within three blocks. Severe fights can be fatal. Departures count as alive but leave play. Check Crisis history for details.<br>Raid searches the local shop. Each has three caches per run. Available adults choose supply runs in random order. Clinics provide kits, groceries provide food, and gun shops add firearms to shared inventory only. Scavenge still uses the outdoor market. Hide sends a resident to a fenced yard for six safe hours after arrival. The trip there is exposed. Infected chase nearby people first. Otherwise they investigate the strongest nearby signal, then search the last known location for up to two hours. Shelter lamps and bus headlights attract them after dusk. Quiet mode softens footsteps, cooking and scavenging sounds but slows walking by 25%. It cannot silence a running engine, a bark or panic. Settings apply to the selected block.<br>Nerve helps avoid panic. Fitness improves recovery. Speed sets travel time. Stamina slows exhaustion. Weapon skill improves the chance of escaping a close encounter unharmed. Adults automatically fight nearby active zombies. A successful fight permanently removes that zombie. Children try to escape. Each bite starts a random four-to-six-hour countdown in 15-minute steps. Further bites cannot reset it. Finish Tend with a kit before the countdown expires to prevent turning. New zombies run for four hours, then slow down. A dog alerts people to nearby danger. The region models two million residents in groups, with individually simulated households in visited blocks. The regional outbreak influences local arrivals. Zoom out to see new outbreaks in red. The population count includes living bitten people. Restart resets all progress.</details>
 </main><script>
 const $=id=>document.getElementById(id),cv=$('map'),c=cv.getContext('2d'),colors=['#cd593d','#4586a7','#e7ad36','#498375','#8863a3','#d87c55'],attrs=['Nerve','Fitness','Speed','Stamina','Weapon skill','Driving','Cooking'];
 const namePool='Mara Owen Jules Imani Theo Nina Kai Alex Devon Rowan Remy Sam Quinn Leon Maya Felix Tess Iris Eli Noah Luna Drew Mina Ezra Leo Jade Cleo Juno Finn Aria Hugo Rosa Cole June Luca Sage Zuri Ash Max Dani Noel Wren'.split(' ');
@@ -88,7 +88,7 @@ function createTown(previous){
  people=names.map((name,i)=>{
  let child=i>=2&&rng()<.22,career=child?'Child · No job':pick(careers);
  let skill=attrs.map((_,j)=>rollSkill(previous[i]?.skill[j]));
- return {name,i,child,career,x:roomX((i%3)*3-4),y:Math.floor(i/3)*3-3,skill,hp:100,energy:82-i*4,full:75-i*5,job:'',state:'At home',bite:0,panic:0,immune:0}
+ return {name,i,child,career,x:roomX((i%3)*3-4),y:Math.floor(i/3)*3-3,skill,hp:100,energy:82-i*4,full:75-i*5,job:'',state:'At home',bite:0,kills:0,panic:0,immune:0}
  });
  infected=Array.from({length:block===132?2:Math.min(7,Math.floor(areas[block]/1700)+Math.floor(rng()*2))},(_,j)=>({x:j%2?-10:8+j,y:j%2?5+j:8,age:8}));
  note(title(block)+' • '+count+' residents'+(dog.species?' and '+dog.name+' the '+dog.species.toLowerCase():'')+'.')
@@ -288,10 +288,32 @@ function crisis(group){
  p.panic=t+2;p.energy=Math.max(0,p.energy-12);order(p,'');
  record(here,prefix+' panicked and dropped the current task.')
 }
+function remaining(p){
+ const minutes=Math.max(0,Math.round((p.bite-t)*60));
+ return Math.floor(minutes/60)+':'+String(minutes%60).padStart(2,'0')
+}
+function bitten(p){
+ if(p.bite||p.gone)return;
+ p.bite=t+4+Math.floor(rng()*9)/4;
+ note(p.name+' was bitten • '+remaining(p)+' until turning.');order(p,med?'Tend':'Shelter')
+}
+function encounter(p,a){
+ const bonus=dog.species==='Dog'&&dist(dog,p)<2?.12:0;
+ if(rng()>.42+p.skill[4]*.005+bonus){bitten(p);return}
+ if(p.child){p.panic=t+.5;return}
+ const index=infected.indexOf(a);
+ if(index<0)return;
+ infected.splice(index,1);p.kills++;
+ if(a.owner){
+  a.owner.state='Zombie killed';a.owner.x=a.x;a.owner.y=a.y;a.owner.z=null
+ }
+ note(p.name+' killed '+(a.owner?a.owner.name+' (turned)':'a zombie')+' • '+p.kills+' total.')
+}
 function localTick(){
  for(let o of [...people,...infected,dog]){o.oldX=o.x;o.oldY=o.y}
  if(!people.some(p=>!p.gone))return;
  if(!frozen&&t%12===0&&infected.length<9&&rng()<.25+areas[block]/16000)infected.push({x:rng()*30-15,y:12,age:0});
+ for(const p of people)if(!p.gone&&p.bite&&t>=p.bite)turn(p,'Turned');
  let live=people.filter(p=>!p.gone);
  if(t%6===0){crisis(live);live=live.filter(p=>!p.gone)}
  const cues=infected.length?signals():[],sight=6-3.5*darkness();
@@ -313,15 +335,14 @@ function localTick(){
  p.full=Math.max(0,p.full-1.05);p.energy=Math.max(0,p.energy-(1.35-stam*.007));
  if(!p.full)p.hp-=1.2;else if(p.energy>38)p.hp=Math.min(100,p.hp+fit*.001);
  if(p.hp<=0){turn(p,'Lost');continue}
- if(p.bite&&t>=p.bite){turn(p,'Turned');continue}
+
  if(p===bus){p.work+=.25;if(p.work>=7-drive*.045)finish(p);continue}
  let a=null,best=3;
  if(!frozen)for(let o of infected)if(dist(p,o)<best){best=dist(p,o);a=o}
  if(a&&!hidden(p)&&t>=p.immune){
  p.immune=t+1;
  if(best<1.22){
- if(rng()>.42+skill*.005+(dog.species==="Dog"&&dist(dog,p)<2?.12:0)&&!p.bite){p.bite=t+6;note(p.name+' was bitten! Six hours to reach treatment.');order(p,med?'Tend':'Shelter')}
- if(!a.owner)infected.splice(infected.indexOf(a),1);else {a.y=22;a.x=20;a.last=null;a.reason=""}
+ encounter(p,a);
  }else if(rng()>nerve/100+(dog.species==="Dog"&&dist(dog,p)<2?.18:0)){p.panic=t+.75}
  }
  if(t<p.panic){p.state='Panicking';move(p,roomX(-1),-3,.6);continue}
@@ -354,8 +375,9 @@ function update(){
  let active=signals();
  $('alert').textContent=(active.length?active.map(a=>a.reason.toLowerCase()).filter((a,i,l)=>l.indexOf(a)===i).join(' · '):'No signals')+'  /  '+infected.filter(a=>a.reason).length+' alerted • Stress '+Math.round(stress*100)+'%';
  let p=people[sel];$('who').textContent=p.name+' · '+p.career;
-  $('status').textContent=p.state+(p.bite&&!p.gone?' • BITTEN · '+(p.bite-t).toFixed(2)+' h':'');
+  $('status').textContent=p.state+(p.bite&&!p.gone?' • BITTEN · '+remaining(p)+' left':'');
  $('stock').textContent='Food '+food+'   •   Meals '+meals+'   •   Fuel '+fuel+'   •   Kits '+med;
+ $('kills').textContent='Zombie kills • '+p.name+' '+p.kills+' / Household '+people.reduce((sum,o)=>sum+o.kills,0);
  $('needs').innerHTML=bars(['Health','Fullness','Energy'],[p.hp,p.full,p.energy]);$('traits').innerHTML=bars(attrs,p.skill);
  $('log').innerHTML=events.join('<br>');$('play').textContent=end?'Replay':run?'Ⅱ Pause':t?'▶ Resume':'▶ Start';
  [...$('group').children].forEach((b,i)=>{b.className=i===sel?'active':'';b.style.opacity=people[i].gone?.5:1});
@@ -445,7 +467,7 @@ function drawPerson(p,undead=false,base=0){
  for(let j of [-1,1]){let eye=pt((undead?.14:0)+.178,j*.077,hip+.78);box(...eye,.034,.034,.03,undead?'#ff4630':'#30231c')}
  if(!undead){
  spots.push([project(x,y,base+hip+.25),i]);
- if(show||sel===i||p.bite)tag(x,y,base+hip+1.28,(i===sel?'◆ ':'')+p.name.toUpperCase()+(p.bite?' • BITTEN':''),p.bite?'#ff8071':i===sel?'#ffda72':'#ffffff',i===sel?3:2)
+ if(show||sel===i||p.bite)tag(x,y,base+hip+1.28,(i===sel?'◆ ':'')+p.name.toUpperCase()+(p.bite?' • BITTEN '+remaining(p):''),p.bite?'#ff8071':i===sel?'#ffda72':'#ffffff',i===sel?3:2)
  }else if(frozen){if(show)tag(x,y,2.2,(p.owner?p.owner.name+' • ':'')+'FROZEN','#a4edff',1)}
  else if(show||p.owner||p.age<4)tag(x,y,2.2,(p.owner?p.owner.name+' • TURNED':p.age<4?'RUNNER':'INFECTED')+(show&&p.reason?' • '+p.reason:''),'#ff856e',1)
 }
