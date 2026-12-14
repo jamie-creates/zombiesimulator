@@ -440,7 +440,7 @@ function radioStations(){
  return [...campIDs].filter(i=>i!==block&&towns.get(i).settings.radio).sort((a,b)=>route(block,a).length-route(block,b).length)
 }
 function depart(p,to,car){
- if(end||!settings.radio||!p||p.gone||p.bite||p===bus||!campIDs.has(to)||block===to||!towns.get(to).settings.radio||spaces(to)<=0)return;
+ if(end||!settings.radio||!p||p.gone||p.escaping||p.bite||p===bus||!campIDs.has(to)||block===to||!towns.get(to).settings.radio||spaces(to)<=0)return;
  if(car&&(p.child||fuel<1||bus||!settings.cars))return;
  const path=route(block,to);if(path.length<2)return;
  if(car){fuel--;settings.cars--}
@@ -541,7 +541,7 @@ function radioUI(){
  $('campInfo').textContent=settings.camp?settings.camp+' camp • '+spaces(block)+' spaces • '+settings.cars+' vehicles':people.some(o=>o.job==='Build camp')?'Camp under construction':'No camp here • '+settings.cars+' vehicles';
  $('campView').disabled=!settings.camp;
  const id=radioChoice,path=id===null?[]:route(block,id),trip=journeys.find(j=>j.p===p);
- const locked=end||id===null||p.gone||p.bite||p===bus||spaces(id)<=0;
+ const locked=end||id===null||p.escaping||p.gone||p.bite||p===bus||spaces(id)<=0;
  $('walk').disabled=locked;$('car').disabled=locked||p.child||!!bus||!fuel||!settings.cars;
  $('walk').textContent=path.length?'Walk '+travelTime(path,p,false)+' h':'Walk';
  $('car').textContent=path.length?'Car '+travelTime(path,p,true)+' h':'Car';
@@ -771,29 +771,56 @@ function touches(a,b){
  const u=clamp(((b.x-x)*dx+(b.y-y)*dy)/(dx*dx+dy*dy||1),0,1);
  return Math.hypot(x+dx*u-b.x,y+dy*u-b.y)<=contactDistance
 }
+// A sighting starts a trip. Losing sight of the threat does not cancel it.
 function flee(p){
- if(frozen||hidden(p)||p===bus)return false;
- const range=7-3*darkness();
- const threats=infected.filter(z=>dist(p,z)<range&&clearLine(p,z));
- if(!threats.length)return false;
- const stride=(.94+p.skill[2]*.01)*(p.energy<10?.55:1);
- let best=-Infinity,target;
- const room=buildings().find(r=>indoors(p,r));
- for(let i=0;i<16;i++){
-  const a=i*Math.PI/8;
-  const q={x:p.x+stride*Math.cos(a),y:p.y+stride*Math.sin(a)};
-  if(Math.abs(q.x)>22||q.y< -16||q.y>28||!clearLine(p,q))continue;
-  const gap=Math.min(...threats.map(z=>dist(q,z)));
-  const score=gap+(100-p.skill[0])*.003*rng();
-  if(score>best){best=score;target=q}
+ if(p===bus||p.gone)return false;
+ const rooms=buildings(),room=rooms.find(r=>indoors(p,r));
+ const active=frozen?[]:infected;
+ const visible=active.filter(z=>dist(p,z)<7-3*darkness()&&clearLine(p,z));
+ const occupied=r=>active.some(z=>indoors(z,r));
+ if(!p.escaping&&!visible.length)return false;
+ if(!p.escaping)note(p.name+' spotted infected and headed for shelter.');
+ p.escaping=true;
+ function secure(r){
+  r.until=t;
+  p.escaping=false;p.destination=null;p.panic=0;
+  p.state='Behind closed doors';
+  p.shelteredUntil=t+1;
+  note(p.name+' took cover in the '+(r===rooms[0]?'house':site().toLowerCase())+' and shut the door.');
  }
- if(room&&room.until<=t&&best<1.8&&Math.hypot(p.x-room.x,p.y-room.y)<1)
-  target={x:room.x,y:room.y+room.out};
- if(!target)return false;
- if(p.state!=='Running away')note(p.name+' spotted infected and ran.');
- p.state='Running away';p.facing=Math.atan2(target.y-p.y,target.x-p.x);
- p.energy=Math.max(0,p.energy-1.1+p.skill[3]*.008);
+ if(room&&!occupied(room)){secure(room);return true}
+ const stride=(.94+p.skill[2]*.01)*(p.energy<10?.55:1);
+ const entrance=r=>({x:r.x,y:r.y+r.out*.25});
+ const danger=r=>active.some(z=>dist(z,entrance(r))<1.6);
+ const cost=r=>dist(p,entrance(r))+(danger(r)?20:0);
+ const safe=rooms.filter(r=>!occupied(r)).sort((a,b)=>cost(a)-cost(b));
+ if(!safe.includes(p.destination)||danger(p.destination))p.destination=safe[0];
+ const goal=p.destination;
+ let target;
+ if(goal){
+  target={x:goal.x,y:goal.y-goal.out*1.4};
+  // Sidestep immediate danger without abandoning the chosen doorway.
+  const door=entrance(goal);
+  if(!room&&dist(p,door)>stride&&visible.some(z=>dist(p,z)<2.5)){
+   let best=-Infinity;
+   for(let i=0;i<16;i++){
+    const a=i*Math.PI/8,q={x:p.x+stride*Math.cos(a),y:p.y+stride*Math.sin(a)};
+    if(!clearLine(p,q)||rooms.some(r=>indoors(q,r)))continue;
+    const gap=Math.min(...visible.map(z=>dist(q,z)));
+    const score=-dist(q,door)+Math.min(2.5,gap)*1.8+rng()*(100-p.skill[0])*.002;
+    if(score>best){best=score;target=q}
+   }
+  }
+ }else{
+  // Both interiors compromised. Stay mobile and check for a safe room next tick.
+  const z=active.slice().sort((a,b)=>dist(p,a)-dist(p,b))[0];
+  target=room?entrance(room):{x:clamp(2*p.x-z.x,-22,22),y:clamp(2*p.y-z.y,-16,28)}
+ }
+ const x=p.x,y=p.y;
  move(p,target.x,target.y,stride);
+ p.state='Running away';p.facing=Math.atan2(p.y-y,p.x-x);
+ p.energy=Math.max(0,p.energy-1.1+p.skill[3]*.008);
+ if(goal&&indoors(p,goal)&&!occupied(goal))secure(goal);
  return true
 }
 function localTick(){
@@ -806,7 +833,7 @@ function localTick(){
  if(t%6===0){
   // An adult may seek a broadcast shelter when local conditions collapse.
   if(settings.radio&&!settings.camp&&live.length>1&&(pressure(live)>=.65||(!frozen&&infected.length>=5))){
-   const adults=live.filter(o=>!o.child&&!o.bite&&o!==bus);
+   const adults=live.filter(o=>!o.escaping&&!o.child&&!o.bite&&o!==bus);
    const safe=radioStations().find(id=>spaces(id)>0&&towns.get(id).infected.length<4);
    if(adults.length>1&&safe!=null){
     const traveler=pick(adults);
@@ -829,7 +856,7 @@ function localTick(){
  if(dog.species==='Cat')move(dog,roomX(-3)+2*Math.cos(t*.6),-3+1.7*Math.sin(t*.6),.25);
  else if(dog.species&&lead)move(dog,lead.x+.85,lead.y+.6,.8);
  // Shuffle available adults before assigning open supply runs.
- let available=live.filter(p=>!p.child&&!p.job&&t>=p.panic);
+ let available=live.filter(p=>!p.escaping&&!p.shelteredUntil&&!p.child&&!p.job&&t>=p.panic);
  for(let k=available.length-1;k>0;k--){let j=Math.floor(rng()*(k+1));[available[k],available[j]]=[available[j],available[k]]}
  for(let p of available)auto(p);
  for(let p of live){
@@ -848,6 +875,16 @@ function localTick(){
  }else if(rng()>nerve/100+(dog.species==="Dog"&&dist(dog,p)<2?.18:0)){p.panic=t+.75}
  }
  if(flee(p))continue;
+ if(p.shelteredUntil){
+  const room=buildings().find(r=>indoors(p,r));
+  if(room&&!frozen&&infected.some(z=>indoors(z,room))){p.escaping=true;flee(p);continue}
+  if(room&&(t<p.shelteredUntil||(!frozen&&infected.some(z=>dist(z,room)<3)))){
+   room.until=t;p.state='Behind closed doors';
+   if(p.full<32&&meals){meals--;p.full=100}
+   p.energy=Math.min(100,p.energy+2);continue
+  }
+  p.shelteredUntil=0
+ }
  if(t<p.panic){
   p.state='Panicking';
   if(a)move(p,clamp(2*p.x-a.x,-20,20),clamp(2*p.y-a.y,-10,12),.62);
@@ -1680,13 +1717,22 @@ function neighborsView(){
   const threats=row.filter(p=>p.turned&&!frozen);
   for(const p of row){
    const z=threats.filter(q=>dist(p,q)<7-3*darkness()).sort((a,b)=>dist(p,a)-dist(p,b))[0];
-   if(!p.turned&&z){
-    const runTime=Math.max(0,t+(run?Math.min(.25,acc):0)-z.bite);
-    const stride=Math.min(5,runTime*(2+p.skill[2]*.04));
-    p.facing=Math.atan2(p.y-z.y,p.x-z.x);
-    p.x=clamp(p.x+Math.cos(p.facing)*stride,.45-h.w/2,h.w/2-.45);
-    p.y=clamp(p.y+Math.sin(p.facing)*stride,.45-h.d/2,h.d/2-.45);
-    p.state='Running away'
+   // Neighboring floors use a short evacuation to a separate stairwell.
+   if(!p.turned&&z&&!p.exit){
+    p.exit={x:p.x,y:p.y,start:t,side:z.x>0?-1:1}
+   }
+   if(p.exit&&(!p.turned||p.exit.secured)){
+    const e=p.exit,x=e.side*(h.w/2-.45),y=0;
+    const ratio=Math.min(1,(t+(run?Math.min(.25,acc):0)-e.start)*(3+p.skill[2]/40)/Math.max(.5,Math.hypot(x-e.x,y-e.y)));
+    p.facing=Math.atan2(y-e.y,x-e.x);
+    p.x=e.x+(x-e.x)*ratio;p.y=e.y+(y-e.y)*ratio;
+    p.state=ratio<1?'Running away':'Behind closed doors';
+    if(ratio>=1){
+     e.secured=true;if(p.turned)p.state='Infected behind closed doors';
+     box(x,y,.1,.18,1.45,2.15,'#714434');
+     if(show)tag(x,y,2.45,'CLOSED · '+p.name,'#a8efd5',2);
+     continue
+    }
    }
    human(p,p.turned);
    if(p.turned)spots.push([project(p.x,p.y,1),p])
