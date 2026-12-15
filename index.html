@@ -5,8 +5,8 @@
 </style>
 <main><header><h1>RIVERFALL</h1><div id=stock></div><select id=seasonStart aria-label="Starting season (restarts game)" title="Starting season • changing restarts the game"><option value="273">Autumn start</option><option value="0">Winter start</option><option value="90">Spring start</option><option value="181">Summer start</option></select><select id=limit aria-label="Duration"><option value=1000>1,000 days</option><option value=2000>2,000 days</option></select><select id=speed aria-label="Speed"><option value=.25>15 min/s</option><option value=1>1 hr/s</option><option value=6>6 hr/s</option><option value=24>1 day/s</option><option value=480>20 days/s</option></select><button id=play>▶ Start</button><button id=reset>Restart</button></header>
 <article><div><div id=scene><canvas id=map width=1280 height=800></canvas></div><section id=resPanel hidden style="background:#1b2835;color:#ffdd8a;padding:9px;border-left:3px solid #ffce68"><div class=row><b id=resTitle></b><select id=level aria-label="Building floor"></select><select id=tenant aria-label="Resident"></select></div><small id=resInfo style="color:#c7dfdf"></small></section>
-<nav><button id=minus>−</button><button id=plus>+</button><button id=follow>Follow</button><button id=home>Neighborhood</button><button id=region>Region</button><button onclick="visit(104)">Downtown</button><button onclick="visit(124)">Stadiums</button><button onclick="visit(144)">SoDo</button><button id=startBlock>Bridlewood</button><button onclick="visit(72)">Rose Hill</button><button onclick="visit(110,true)">SR 520</button><button onclick="visit(150,true)">I-90</button><select id=places aria-label="Visited locations"></select><button id=names>Labels</button><button onclick="angle-=.4">↶</button><button onclick="angle+=.4">↷</button><button id=wide>⛶</button></nav>
-<div class=row id=cityStats></div><div class=panel style="margin-top:10px"><div class=row><small>CAMP RADIO</small><button id=radio>Radio</button><select id=station aria-label="Destination camp"></select><button id=walk>Walk</button><button id=car>Car</button><button id=arrival>View destination</button></div><p id=listen></p><div class=row><small>TWO-WAY RADIO</small><select id=band aria-label="Channel"></select><select id=contact aria-label="Contact" style="max-width:230px"></select><button id=hail>Call</button></div><div id=traffic style="background:#151e30;color:#f6e8c2;padding:9px;margin:6px 0;max-height:85px;overflow:auto;line-height:1.5"></div><small>Roll call reaches everyone available. Other channels change operators every 8 hours. Each household monitors all four.</small><div class=row><b id=dispatch></b><span id=campInfo></span><button id=campView>View camp</button></div><details><summary>Radio messages</summary><div id=bulletins></div></details></div><div id=help>Region → click any block to visit • Scroll or pinch to zoom • Drag past a street edge to visit an adjacent sector • Right-drag to orbit • Select a person to follow • Space to pause</div>
+<nav><button onclick="landmarkView(92,-94,42,.38)">Bridle Trails road</button><button id=rail>Rail yard</button><button id=stable>Police stables</button><button id=pier>Ferry</button><button id=minus>−</button><button id=plus>+</button><button id=follow>Follow</button><button id=home>Neighborhood</button><button id=region>Region</button><button onclick="visit(104)">Downtown</button><button onclick="visit(124)">Stadiums</button><button onclick="visit(144)">SoDo</button><button id=startBlock>Bridlewood</button><button onclick="visit(72)">Rose Hill</button><button onclick="visit(110,true)">SR 520</button><button onclick="visit(150,true)">I-90</button><select id=places aria-label="Visited locations"></select><button id=names>Labels</button><button onclick="angle-=.4">↶</button><button onclick="angle+=.4">↷</button><button id=wide>⛶</button></nav>
+<div class=row id=cityStats></div><div class=panel style="margin-top:10px"><div class=row><small>CAMP RADIO</small><button id=radio>Radio</button><select id=station aria-label="Destination camp"></select><button id=walk>Walk</button><button id=car>Car</button><button id=horse>Horse</button><button id=boat>Boat</button><button id=arrival>View destination</button></div><p id=listen></p><div class=row><small>TWO-WAY RADIO</small><select id=band aria-label="Channel"></select><select id=contact aria-label="Contact" style="max-width:230px"></select><button id=hail>Call</button></div><div id=traffic style="background:#151e30;color:#f6e8c2;padding:9px;margin:6px 0;max-height:85px;overflow:auto;line-height:1.5"></div><small>Roll call reaches everyone available. Other channels change operators every 8 hours. Each household monitors all four.</small><div class=row><b id=dispatch></b><span id=campInfo></span><button id=campView>View camp</button></div><details><summary>Radio messages</summary><div id=bulletins></div></details></div><div id=help>Open Ferry → Open SR 520 landing → select the landing to sail. Ride from Bridlewood to a radio camp. In SoDo choose Climb silo for four hours of cover. Rain barrels restore energy every six hours. Region → click any block to visit • Scroll or pinch to zoom • Drag past a street edge to visit an adjacent sector • Right-drag to orbit • Select a person to follow • Space to pause</div>
 <div class=panel><small>HOUSEHOLD JOURNAL</small><div id=log></div><details><summary id=crisisTitle>Household crises</summary><div id=history></div></details></div></div>
 <aside><div id=group></div><h2 id=who></h2><div id=status></div><div id=kills></div><div id=needs></div><h3>ATTRIBUTES</h3><div id=traits></div><h3>TRUST · OUT OF 10</h3><div id=bonds style="max-height:165px;overflow:auto"></div><small>Higher trust makes nearby survivors more willing to share meals and give first aid.</small><h3>LOCAL SITES</h3><div id=local></div><h3>GIVE AN ORDER</h3><div id=actions class=row></div><h3>HOUSEHOLD</h3><div class=row><button id=lights></button><button id=quiet></button></div><p id=alert></p><div id=info style="margin-top:10px;color:#b9c5d5"></div></aside></article>
 <details><summary>How to play and how the simulation works</summary>
@@ -21,7 +21,7 @@ function rollSkill(previous){
  do { value=30+Math.floor(Math.random()*71) } while(value===previous);
  return value
 }
-const jobs={'Build camp':[0,10,3],'Camp rest':[0,10,3],Rest:[-6,-4,3],Eat:[1,-3,.5],Cook:[4,-5,1.5],Scavenge:[10,8,2],Drive:[1,3,4],Tend:[-3,-5,1],Shelter:[-2,-2,6],Raid:[0,8,2],Hide:[0,0,6]};
+const jobs={'Climb silo':[17,-5,4],'Build camp':[0,10,3],'Camp rest':[0,10,3],Rest:[-6,-4,3],Eat:[1,-3,.5],Cook:[4,-5,1.5],Scavenge:[10,8,2],Drive:[1,3,4],Tend:[-3,-5,1],Shelter:[-2,-2,6],Raid:[0,8,2],Hide:[0,0,6]};
 let people,infected,food,meals,fuel,med,t,seed,run,sel,zoom,cx,cy,tracking,events,areas,acc,show=true,spots=[],end=false,bus,dog;
 const rng=()=>((seed=seed*16807%2147483647)/2147483647),clamp=(a,l,h)=>Math.max(l,Math.min(h,a)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),day=()=>Math.floor(t/24)+1;
 let activeHours=0,frozen=false,temp=0,season=0,dateLabel='',sunrise=6,sunset=18,startOffset=273;
@@ -155,6 +155,34 @@ function collect(p){
  p[item.kind]=true;
  note(p.name+' picked up a '+item.kind+'.')
 }
+function observeCue(z,target,live){
+ if(!target?.radius||dist(z,target)<.3)return;
+ for(const p of live){
+  if(p.skill[0]<80||p.aware||p===bus||dist(p,z)>10||!clearLine(p,z))continue;
+  p.aware=true;
+  note(p.name+' spotted the pattern • sound and light attract infected.')
+ }
+}
+function smartLure(p,live){
+ if(!p.aware||p===bus||p.shelteredUntil||frozen||end||settings.clatter?.until>t)return;
+ const glow=darkness()>.45&&!p.usedGlow;
+ if(!glow&&!p.cup)return;
+ const z=infected.filter(a=>dist(a,p)<8&&dist(a,p)>1.75&&clearLine(p,a)).sort((a,b)=>dist(a,p)-dist(b,p))[0];
+ if(!z)return;
+ let best=0,spot;
+ for(let i=0;i<16;i++){
+  const a=i*TAU/16,q={x:p.x+7*Math.cos(a),y:p.y+7*Math.sin(a)};
+  if(dist(q,z)>6||!clearLine(p,q)||!clearLine(z,q))continue;
+  const safe=Math.min(8,...live.map(o=>dist(q,o)),...buildings().map(r=>dist(q,r)));
+  if(safe<4||live.some(o=>dist(o,q)<dist(o,z)&&dist(o,q)<6))continue;
+  const score=safe-dist(q,z)*.45;
+  if(score>best){best=score;spot=q}
+ }
+ if(!spot)return;
+ settings.clatter={...spot,until:t+1.5,glow};
+ if(glow)p.usedGlow=true;else p.cup=false;
+ note(p.name+' drew infected away with a '+(glow?'glow stick.':'shattering cup.'))
+}
 function divert(p){
  if(!p.cup||p.gone||p===bus||frozen||settings.clatter?.until>t||end)return;
  const z=infected.filter(a=>dist(a,p)<7&&dist(a,p)>1.75&&clearLine(p,a)).sort((a,b)=>dist(a,p)-dist(b,p))[0];
@@ -180,12 +208,13 @@ function drawItems(){
    const a=j*TAU/22,d=.6+(r.until-t)*.55;
    box(r.x+d*Math.cos(a),r.y+d*Math.sin(a),.21,.085,.085,.04,'#ffdf60')
   }
-  tag(r.x,r.y,1,'CLATTER','#ffe875',4)
+  if(r.glow)gem(r.x,r.y,.34,.29,.45,'#7fffe2');
+  tag(r.x,r.y,1,r.glow?'GLOW':'CLATTER','#ffe875',4)
  }
 }
 function startingGear(roll){return roll<.1?1:0}
 function createTown(previous){
- settings={items:looseItems(),camp:null,cars:1,channel:0,calls:[[],[],[],[]],radio:true,dropTime:-99,nextDrop:0,lights:true,quiet:false,stock:3,gear:0,history:[],cooldown:0};
+ settings={horses:block===92?5:0,boats:block===51?1:0,water:10,items:looseItems(),camp:null,cars:1,channel:0,calls:[[],[],[],[]],radio:true,dropTime:-99,nextDrop:0,lights:true,quiet:false,stock:3,gear:0,history:[],cooldown:0};
  seed=(worldSeed+block*7919)%2147483646+1;
  settings.gear=startingGear(rng());
  const pool=namePool.filter(n=>!previous.some(p=>p.name===n));
@@ -221,6 +250,8 @@ function roster(){
 $('places').onchange=()=>visit(+$('places').value);
 $('startBlock').onclick=()=>visit(92);
 function allowed(p,j){
+ if(p.height)return false;
+ if(j==='Climb silo')return block===144;
  if(j==='Build camp')return !p.child&&!settings.camp&&!people.some(o=>o.job===j);
  if(j==='Camp rest')return !!settings.camp;
  if(j==='Drive'&&(!settings.cars||!fuel||bus))return false;
@@ -234,7 +265,7 @@ function order(p,j){
  if(j&&!allowed(p,j))return;
  if(bus===p)bus=null;
  p.job=j;p.work=0;p.state=j?'Heading to '+j.toLowerCase():'Choosing a task';
- if(j){let [x,y]=jobs[j];if(j==='Build camp'||j==='Camp rest'){[x,y]=campXY();y+=1.65}
+ if(j){let [x,y]=jobs[j];if(j==='Climb silo'){p.tx=x;p.ty=y;return}if(j==='Build camp'||j==='Camp rest'){[x,y]=campXY();y+=1.65}
  else if(j==="Raid")x=shopX();else if(j==="Hide"){x=18;y=block===92?-13:-3}else if(j==="Scavenge")x=marketX();else if(j!=="Drive")x=roomX(x);p.tx=x+(p.i%3-1)*.68;p.ty=y+Math.floor(p.i/3)*.66}
 }
 // Stable identities survive camp transfers. Reading relationships never advances the simulation RNG.
@@ -455,6 +486,7 @@ function makeCamp(id,kind){
 }
 function campXY(id=block){
  if(id===124)return [-17,-31];
+ if(id===110)return [11,-5];
  if(id===92)return [0,25];
  return [marketXFor(id)===0?6:0,10]
 }
@@ -484,14 +516,19 @@ function travelTime(path,p,car){
 function radioStations(){
  return [...campIDs].filter(i=>i!==block&&towns.get(i).settings.radio).sort((a,b)=>route(block,a).length-route(block,b).length)
 }
-function depart(p,to,car){
+function depart(p,to,car,mode=''){
+ if(!p||p.height)return;
+ if(mode==='boat'&&(!settings.boats||![51,110].includes(to)||!fuel))return;
+ if(mode==='horse'&&(!settings.horses||p.child))return;
  if(end||!settings.radio||!p||p.gone||p.escaping||p.shelteredUntil||p.bite||p===bus||!campIDs.has(to)||block===to||!towns.get(to).settings.radio||spaces(to)<=0)return;
  if(car&&(p.child||fuel<1||bus||!settings.cars))return;
- const path=route(block,to);if(path.length<2)return;
+ const path=mode==="boat"?[block,to]:route(block,to);if(path.length<2)return;
  if(car){fuel--;settings.cars--}
- let trip={p,to,from:block,car,path,start:t,until:t+travelTime(path,p,car)};
- p.left=p.gone=true;p.job='';p.state=(car?'Driving':'Walking')+' to '+title(to);
- journeys.push(trip);note(p.name+' • '+p.state);bulletin(p.name+' → '+title(to)+' by '+(car?'car':'foot'));
+ if(mode==='boat'){settings.boats--;fuel--}
+ if(mode==='horse')settings.horses--;
+ let trip={p,to,from:block,car,mode,path,start:t,until:t+(mode==='boat'?1:mode==='horse'?Math.ceil(travelTime(path,p,false)*2)/4:travelTime(path,p,car))};
+ p.left=p.gone=true;p.job='';p.state=(mode==='boat'?'Sailing':mode==='horse'?'Riding':car?'Driving':'Walking')+' to '+title(to);
+ journeys.push(trip);note(p.name+' • '+p.state);bulletin(p.name+' → '+title(to)+' by '+(mode||(car?'car':'foot')));
  saveTown();tracking=false;viewKey=null;radioKey=''
 }
 function advanceTrips(){
@@ -501,7 +538,7 @@ function advanceTrips(){
   let [x,y]=campXY(to),i=dest.people.length;x+=(i%3-1)*.62;y+=1.68;
   const arrived={...p,i,oldX:x,oldY:y,x,y,tx:x,ty:y,job:'',work:0,gone:false,left:false,energy:Math.max(0,p.energy-(car?4:18)),state:'Arrived at camp',kills:p.kills};
   dest.people.push(arrived);p.state='Moved to '+title(to);p.moved=to;
-  if(car)dest.settings.cars++;
+  if(car)dest.settings.cars++;if(trip.mode==='horse')dest.settings.horses++;if(trip.mode==='boat')dest.settings.boats++;
   dest.events.unshift(p.name+' joined the camp.');bulletin(p.name+' arrived at '+title(to));
   if(block===to)rosterDirty=true;
   radioKey=''
@@ -587,6 +624,12 @@ function radioUI(){
  $('campView').disabled=!settings.camp;
  const id=radioChoice,path=id===null?[]:route(block,id),trip=journeys.find(j=>j.p===p);
  const locked=end||id===null||p.escaping||p.shelteredUntil||p.gone||p.bite||p===bus||spaces(id)<=0;
+ $('horse').disabled=locked||!settings.horses||p.child||!!p.height;
+ $('horse').textContent='Ride · '+settings.horses;
+ const openLanding=block===51&&!campIDs.has(110);
+ $('boat').textContent=openLanding?'Open SR 520 landing':'Ferry · '+settings.boats;
+ $('boat').disabled=openLanding?end:locked||!settings.boats||!fuel||![51,110].includes(id);
+ if(settings.camp)$('campInfo').textContent+=' · Water '+settings.water+'/40'+(raining()?' · Collecting rain':'');
  $('walk').disabled=locked;$('car').disabled=locked||p.child||!!bus||!fuel||!settings.cars;
  $('walk').textContent=path.length?'Walk '+travelTime(path,p,false)+' h':'Walk';
  $('car').textContent=path.length?'Car '+travelTime(path,p,true)+' h':'Car';
@@ -600,6 +643,110 @@ $('arrival').onclick=()=>{let p=people[sel],id=journeys.find(j=>j.p===p)?.to??p.
 function campView(){if(!settings.camp)return;tracking=false;angle=.36;pitch=.86;[cx,cy]=campXY();zoom=block===124?.45:1.46}
 $('campView').onclick=campView;
 for(let mode of ['car','walk'])$(mode).onclick=()=>{depart(people[sel],radioChoice,mode==='car');update()};
+function raining(){return temp>0&&Math.sin(worldSeed+Math.floor(t/6)*7.39)>.25}
+function campLife(){
+ if(!settings.camp||t%1)return;
+ if(raining())settings.water=Math.min(40,settings.water+4);
+ if(t%6===0){
+  const group=people.filter(p=>!p.gone);
+  const drinks=Math.min(group.length,settings.water);
+  settings.water-=drinks;
+  group.forEach((p,i)=>{if(i<drinks)p.energy=Math.min(100,p.energy+4)});
+  if(meals<group.length&&food>=2){food-=2;meals+=3;note('Camp kitchen prepared three shared meals.')}
+ }
+}
+function expedition(mode){
+ const p=people[sel],to=radioChoice;
+ if(mode==='boat'&&block===51&&!campIDs.has(110)){makeCamp(110,'Lake landing');radioChoice=110;update();return}
+ depart(p,to,false,mode);update()
+}
+$('boat').onclick=()=>expedition('boat');
+$('horse').onclick=()=>expedition('horse');
+function landmarkView(id,x,y,z){
+ visit(id);tracking=false;cx=x;cy=y;zoom=z;pitch=.77;angle=.44;viewKey=null
+}
+$('rail').onclick=()=>landmarkView(144,24,-14,.54);
+$('stable').onclick=()=>landmarkView(92,0,45,.86);
+$('pier').onclick=()=>landmarkView(51,-24,12,.84);
+function horseModel(x,y,col){
+ box(x,y,1,.72,1.74,.65,col);
+ limb([x,y+.6,1.4],[x,y+.99,2.03],.25,col);
+ box(x,y+1.19,1.89,.45,.69,.42,col);
+ for(let s of [-1,1]){
+  box(x+s*.14,y+.95,2.27,.08,.14,.24,col);
+  for(let j of [-1,1]){
+   box(x+s*.25,y+j*.63,.08,.14,.16,1,col);box(x+s*.25,y+j*.63,.04,.17,.21,.19,'#352928')
+  }
+ }
+ box(x,y,1.59,.79,.76,.13,'#493532');limb([x,y-.84,1.42],[x,y-1.06,.46],.11,'#382723')
+}
+function mountedUnit(){
+ box(0,45,.08,22,16,.01,'#ad956a');
+ box(-5,42,.1,10,7,4,'#973f32');roof(-5,42,5.4,3.85,4.1,2.2,'#474448');
+ for(let i=-1;i<=1;i++){box(-5+i*3,45.6,.1,2.6,.14,3,'#e3d6b4');box(-5+i*3,45.7,.14,2.36,.14,2.76,'#395049')}
+ for(let i=0;i<settings.horses;i++)horseModel(-8+i*2.45,48,i%2?'#835137':'#55382e');
+ for(let x=-10;x<=10;x+=2)box(x,51,.1,.17,.17,1.5,'#fff1d0');
+ for(let z of [.6,1.3])box(0,51,z,20,.12,.12,'#eee1bf');
+ for(let i=0;i<2;i++){
+  let a=t*.35+i*Math.PI,x=14*Math.cos(a),y=45+10*Math.sin(a);
+  horseModel(x,y,'#8d5639');box(x,y,1.72,.56,.47,.68,'#274257');gem(x,y,2.65,.25,.26,'#c69770');box(x,y,2.84,.52,.53,.15,'#263049');
+  if(!frozen&&infected.some(z=>Math.hypot(z.x-x,z.y-y)<9)&&show)tag(x,y,3.5,'PATROL · INFECTED','#ff8368')
+ }
+ if(show)tag(-5,42,6.6,'MOUNTED POLICE · '+settings.horses+' HORSES')
+}
+function railYard(){
+ for(let x of [32,38,44])for(let i=0;i<6;i++){
+  const y=-43+i*9+(x===38?17:0),col=['#ab5534','#cfb787','#636f77'][i%3];
+  box(x,y,.55,2.48,8.6,2.58,col);
+  for(let s of [-1,1])for(let j=-3;j<=3;j++){
+   box(x+s*1.25,y+j,.69,.09,.12,2.37,'#67564a');
+   if(Math.abs(j)===3)gem(x+s*.87,y+j,.49,.43,.4,'#24282b')
+  }
+  box(x,y,3.14,2.55,8.7,.14,'#998575')
+ }
+ for(let x of [4,11,23]){
+  for(let i=0;i<16;i++){
+   const a=i*TAU/16,b=(i+1)*TAU/16;
+   const pt=(u,z)=>project(x+3*Math.cos(u),-11+3*Math.sin(u),z);
+   quad(pt(a,0),pt(b,0),pt(b,14),pt(a,14),shade('#dbc9a8',.84+.15*Math.sin(a)));
+   tri(pt(a,14),pt(b,14),project(x,-11,16),shade('#7d8180',.84+.15*Math.sin(a)))
+  }
+ }
+}
+function stairs(){
+ for(let i=0;i<18;i++){
+  box(17,-5-i*.4,.36*i,2,.44,.2,'#666c70');
+  for(let s of [-1,1])if(i%3===0)box(17+s,-5-i*.4,.36*i,.08,.08,1,'#eab44c')
+ }
+ for(let s of [-1,1])limb([17+s,-5,1],[17+s,-12,7.25],.07,'#eab44c');
+ box(17,-13,6.2,5,3,.24,'#525d67');
+ for(let x of [15,19])for(let y of [-14,-12])box(x,y,0,.18,.18,6.3,'#555862');
+ if(show)tag(17,-13,7.7,'SILO REFUGE')
+}
+function ferry(){
+ const x=block===51?-29:10,y=block===51?13:22;
+ box(x,y,.05,7,13,1,'#293640');box(x,y,1,6.7,12,.27,'#ac7754');
+ for(let i=0;i<2;i++){
+  box(x,y,1.25+i*2,5.2-i,8-i,1.84,'#f3dbb3');
+  for(let s of [-1,1])for(let j=-2;j<=2;j++)box(x+s*(2.63-i*.5),y+j*1.32,2+i*2,.1,.97,.72,'#304551');
+  box(x,y,3.1+i*2,6-i,9-i,.19,'#b5392d')
+ }
+ for(let s of [-1,1])box(x+s*1.55,y-2,5.26,.62,.62,1.66,'#333336');
+ if(show)tag(x,y,7.4,'LAKE FERRY')
+}
+function extras(){
+ if(block===92)mountedUnit();
+ if(block===144)stairs();
+ if(settings.boats)ferry();
+ if(settings.camp){
+  let [x,y]=campXY();
+  for(let j=-1;j<2;j++){box(x+j*1.4,y+2,.15,1.14,1.94,.13,['#488990','#934839','#577643'][j+1]);box(x+j*1.4,y+1.32,.29,1,.42,.14,'#fff2cd')}
+  for(let j of [-1,1])box(x-4,y+j,.16,.95,.95,1.1,'#35648a');
+  box(x-4,y,2,2.3,3.6,.1,'#809294');
+  for(let j of [-1,1])box(x-4,y+j*1.66,0,.09,.09,2,'#594032')
+ }
+}
+
 function tent(x,y,z,col,size=1){
  const w=1.36*size,d=1.55*size;
  box(x,y,z,w*2,d*2,.82*size,col);roof(x,y,w+.04,d+.05,z+.82*size,.96*size,col);
@@ -648,7 +795,7 @@ function tick(){
    if(meals<24)meals+=6;if(med<6)med+=2;if(fuel<4)fuel++;
    note('Guard relief delivery • camp supplies checked.')
   }
-  localTick();saveTown();
+  campLife();localTick();saveTown();
   if(settings.radio&&t%6===0){
    const ch=people.some(p=>!p.gone&&(p.bite||p.hp<60))?1:meals<3?2:infected.length>=3?3:Math.floor(t/6)%4;
    const caller=operator(towns.get(id),ch||1), peers=contacts(ch);
@@ -664,7 +811,7 @@ function style(i=block){if(zone(i)==="Midtown")return cityOf(i)===2?0:2;if(i===9
 function site(i=block){if(i===92)return "Grocery";if(i===72)return "Clinic";return ['Clinic','Grocery','Gun shop','Grocery','Clinic','Grocery','Gun shop'][(i*5+Math.floor(i/20))%7]}
 function fenced(i=block){return i===92||i%3===1}
 function shopX(){return marketX()>=0?-12:12}
-function hidden(p){return p.state==='Hide'&&p.job==='Hide'&&fenced()}
+function hidden(p){return p.height>1||p.state==='Hide'&&p.job==='Hide'&&fenced()}
 function raidJob(){return settings.stock>0&&!people.some(p=>p.job==='Raid')?'Raid':'Scavenge'}
 
 const darkness=()=>clamp((Math.abs((t+8)%24-12)-(sunset-sunrise)/2+1)/2,0,1);
@@ -676,7 +823,7 @@ function signals(){
  function emit(x,y,reason,radius,light=false){
   if(radius>0)list.push({x,y,reason,radius,light})
  }
- if(settings.clatter?.until>t)emit(settings.clatter.x,settings.clatter.y,"CLATTER",12);
+ if(settings.clatter?.until>t)emit(settings.clatter.x,settings.clatter.y,settings.clatter.glow?"GLOW":"CLATTER",12,!!settings.clatter.glow);
  if(settings.shot?.until>t)emit(settings.shot.x,settings.shot.y,"GUNSHOT",35);
  if(settings.lights)emit(layout(),-3,'LAMPS',night*21,true);
  if(bus){
@@ -688,9 +835,9 @@ function signals(){
   if(p.gone||p===bus)continue;
   if(p.panic>t)emit(p.x,p.y,'PANIC',18);
   else if(p.state==='Running away')emit(p.x,p.y,'RUNNING',16);
-  else if(p.state.startsWith('Walking'))emit(p.x,p.y,'STEPS',9*volume);
+  else if(p.state.startsWith('Walking'))emit(p.x,p.y,'STEPS',(p.aware?3:9)*volume);
   else if(p.state==='Cook')emit(p.x,p.y,'COOKING',12*volume);
-  else if(p.state==='Scavenge'||p.state==='Raid')emit(p.x,p.y,'SEARCHING',17*volume)
+  else if(p.state==='Scavenge'||p.state==='Raid')emit(p.x,p.y,'SEARCHING',(p.aware?6:17)*volume)
  }
  if(dog.species==='Dog'&&!frozen&&infected.some(a=>dist(a,dog)<3))emit(dog.x,dog.y,'BARK',15);
  return list
@@ -698,9 +845,9 @@ function signals(){
 function investigate(a,live,cues,sight){
  let target=null,best=sight;
  for(const p of live)if(!p.bite&&p!==bus&&!hidden(p)&&clearLine(a,p)&&dist(a,p)<best){best=dist(a,p);target=p}
- const noise=cues.find(c=>c.reason==='CLATTER'&&dist(c,a)<c.radius);
+ const noise=cues.find(c=>(c.reason==='CLATTER'||c.reason==='GLOW'&&clearLine(a,c))&&dist(c,a)<c.radius);
  if(noise&&best>1.25){
-  a.reason='CLATTER';a.last={x:noise.x,y:noise.y,until:t+.5};return noise
+  a.reason=noise.reason;a.last={x:noise.x,y:noise.y,until:t+.5};return noise
  }
  if(target){
   a.last={x:target.x,y:target.y,until:t+1};a.reason='CHASE';return target
@@ -927,7 +1074,7 @@ function localTick(){
   }
   crisis(live);live=live.filter(p=>!p.gone)
  }
- for(const person of live){collect(person);divert(person)}
+ for(const person of live){collect(person);if(person.aware)smartLure(person,live);else divert(person)}
  if(t%1===0)for(const helper of live)aid(helper,live);
  const cues=infected.length?signals():[],sight=6-3.5*darkness();
  if(!frozen)for(let a of infected){
@@ -937,6 +1084,7 @@ function localTick(){
  if(pressing){a.reason='POUNDING';target={x:pressing.x,y:pressing.y+pressing.out*.25}}
  else if(a.reason==='BREACH'&&a.last?.until>t&&dist(a,a.last)>.3)target=a.last;
  else target=investigate(a,live,cues,sight);
+ observeCue(a,target,live);
  if(target)move(a,target.x,target.y,a.age<4?.68:.16);
  else move(a,a.x+rng()-.5,a.y+rng()-.5,.71)
  for(let p of live)if(p!==bus&&!hidden(p)&&touches(a,p))bitten(p)
@@ -955,6 +1103,13 @@ function localTick(){
  if(!p.full)p.hp-=1.2;else if(p.energy>38)p.hp=Math.min(100,p.hp+fit*.001);
  if(p.hp<=0){turn(p,'Lost');continue}
 
+ if(p.height||p.job==='Climb silo'&&dist(p,{x:17,y:-5})<.02){
+  p.climb=(p.climb||0)+1;
+  const rise=Math.min(8,p.climb,32-p.climb)/8;
+  p.height=rise*6.45;p.y=-5-7.5*rise;p.state=p.climb<8?'Climbing':p.climb<=24?'Silo refuge':'Descending';
+  if(p.climb>=32){p.climb=0;order(p,'')}
+  continue
+ }
  if(p===bus){p.work+=.25;if(p.work>=7-drive*.045)finish(p);continue}
  if(watchShelter(p))continue;
  let a=null,best=3;
@@ -1032,7 +1187,7 @@ function update(){
  const warnings=buildings().map(r=>(r.out===1?'House':'Shop')+(r.broken?' door broken':r.since!=null?' breach in '+Math.ceil((r.since+.5-t)*60)+' min':'')).filter(s=>s.includes(' '));
  $('alert').textContent=(warnings.length?warnings.join(' · ')+' / ':'')+(active.length?active.map(a=>a.reason.toLowerCase()).filter((a,i,l)=>l.indexOf(a)===i).join(' · '):'No signals')+'  /  '+infected.filter(a=>a.reason).length+' alerted • Stress '+Math.round(stress*100)+'%';
  let p=people[sel];$('who').textContent=p.name+' · '+p.career;
-  $('status').textContent=p.state+(p.cup?' • Cup':'')+(p.plank?' • Plank':'')+(p.bite&&!p.gone?' • BITTEN · '+remaining(p)+' left':'');
+  $('status').textContent=p.state+(p.aware?' • Knows sound & light':'')+(p.cup?' • Cup':'')+(p.plank?' • Plank':'')+(p.bite&&!p.gone?' • BITTEN · '+remaining(p)+' left':'');
  $('stock').textContent='Food '+food+'   •   Meals '+meals+'   •   Fuel '+fuel+'   •   Kits '+med;
  $('kills').textContent='Zombie kills • '+p.name+' '+p.kills+' / Household '+people.reduce((sum,o)=>sum+o.kills,0);
  $('needs').innerHTML=bars(['Health','Fullness','Energy'],[p.hp,p.full,p.energy]);$('traits').innerHTML=bars(attrs,p.skill);
@@ -1050,7 +1205,7 @@ function update(){
 for(let j of ['Auto',...Object.keys(jobs)]){let b=document.createElement('button');b.textContent=j;b.onclick=()=>{let p=people[sel];order(p,j==='Auto'?'':j);note(p.name+' • '+j+' selected.');update()};$('actions').append(b)}
 $('seasonStart').onchange=$('limit').onchange=$('reset').onclick=reset;$('play').onclick=()=>{if(end)reset();run=!run;update()};
 $('home').onclick=home;$('follow').onclick=()=>focus(sel);$('names').onclick=()=>show=!show;
-$('region').onclick=()=>{zoom=.08;tracking=false;scaleMap=1;mapX=640;mapY=400;hover=block};$('wide').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('scene').requestFullscreen();
+$('region').onclick=()=>{if(zoom>=.105)streetView=[block,cx,cy,zoom,angle,pitch];zoom=.08;tracking=false;scaleMap=1;mapX=640;mapY=400;hover=block};$('wide').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('scene').requestFullscreen();
 onkeydown=e=>{if(e.code==='Space'&&e.target.tagName!=='SELECT'){e.preventDefault();$('play').click()}};
 // Orthographic 3D renderer. A per-pixel depth buffer handles intersecting meshes.
 const W=1280,H=800,img=c.createImageData(W,H),pixels=new Uint32Array(img.data.buffer),depth=new Float32Array(W*H);
@@ -1111,7 +1266,7 @@ function drawPerson(p,undead=false,base=0){
  let {x,y}=p,i=p.look??p.i??3,skin=undead?'#8f9c75':['#d29870','#965e42','#e1a977','#8b523a','#cf9262','#f0be91'][i],shirt=undead?'#575c50':colors[i],hair=['#583a2a','#251e1a','#c58e4f','#33231e','#633c22','#45332d'][i],pants=undead?'#363933':'#304052';
  if(undead&&frozen){skin='#c5f1ff';shirt='#78bbdc';hair='#e2f6ff';pants='#5889af'}
  let running=p.state==='Running away';
- let walking=running|| (undead?!frozen:p.state.startsWith('Walking')||p.panic>t),sit=p.state==='Rest'||base>0;
+ let walking=running|| (undead?!frozen:p.state.startsWith('Walking')||p.panic>t),sit=p.state==='Rest'||p.state==='Camp rest'||base>0;
  let phase=walking?Math.sin(tickTime*(running?14:9)+i)*(running?.43:.29):0;
  let dir=undead?0:(running||p.shelteredUntil)?p.facing:Math.atan2((p.ty??y+1)-y,(p.tx??x)-x),a=Math.cos(dir),b=Math.sin(dir);
  function pt(u,v,z){return [x+a*u-b*v,y+b*u+a*v,z+base]}
@@ -1519,7 +1674,7 @@ function loopPlan(){
  }
  for(let j=0;j<600;j++){
   let x=r()*218-109,y=Y+r()*172-86,d=Math.hypot(x/46,(y-Y)/38);
-  if((d>1.51||d<.48)&&!(x<0&&Math.abs(y-Y)<5)){
+  if((d>1.51||d<.48)&&Math.abs(y-Y)>5&&Math.abs(Math.abs(x)-84)>5){
    patch(x,y,2+r()*4,season===0?'#c8d2d3':j%2?'#648352':'#54764d');
    if(j%5)fir(x,y,r()*7+6);else tree(x,y,j)
   }
@@ -1683,6 +1838,7 @@ function stadium(x,y,baseball){
  if(show&&(baseball||!settings.camp))tag(x,y,11,baseball?'T-MOBILE PARK':'LUMEN FIELD','#ffdc78',3)
 }
 function freight(){
+ railYard();
  waterfront();
  for(let x of [-45,-2,24,52])road(x,-110,x,110,6,true);
  for(let y of [-55,4,52])road(-46,y,105,y,5);
@@ -1708,9 +1864,9 @@ function buildPlan(){
  if(terrainKey===key){
   pixels.set(terrainPixels);depth.set(terrainDepth);labels=terrainTags.slice();return
  }
- lots=[];depth.fill(-1e6);
+ lots=[];if(!mosaic)depth.fill(-1e6);
  const urban=[104,124,144,84,133].includes(block);
- pixels.fill(shade(season===0?'#d3dfe2':urban?'#979589':block===92?'#718751':'#8f9c66'));
+ if(!mosaic)pixels.fill(shade(season===0?'#d3dfe2':urban?'#979589':block===92?'#718751':'#8f9c66'));
  if(block===92)loopPlan();
  else if(block===72||block===73)rosePlan();
  else if(block===124){
@@ -1732,7 +1888,7 @@ function buildPlan(){
   }
   if(show)tag(-33,-4,4,'KIRKLAND MARINA')
  }else skyline();
- terrainKey=key;terrainPixels=pixels.slice();terrainDepth=depth.slice();terrainTags=labels.slice()
+ if(mosaic)return;terrainKey=key;terrainPixels=pixels.slice();terrainDepth=depth.slice();terrainTags=labels.slice()
 }
 
 // These residents represent part of the regional population, already counted in the atlas.
@@ -1834,14 +1990,83 @@ function neighborsView(){
 $('level').onchange=()=>{if(residence){residence.floor=+$('level').value;listing='';viewKey=null}};
 $('tenant').onchange=()=>{if(residence){profile=residence.rows[residence.floor][+$('tenant').value];viewKey=null}};
 
-function world(){
- let selected=people[sel],target=selected.z||selected;
- let bx=busPosition(run?acc:0);
- if(tracking){cx=selected===bus?bx:target.x;cy=selected===bus?3.8:target.y;cy-=.85}
- C=Math.cos(angle);S=Math.sin(angle);U=Math.sin(pitch);V=Math.cos(pitch);K=zoom*43;labels=[];spots=[];
+const HALF=140;
+let mosaic=false;
+function connectors(){
+ const west=block%20===10,east=block%20===9;
+ const loop=block===92,grid=block===72||block===73,core=special(block)&&!loop&&!grid;
+ const y=loop?42:4;
+ const link=(a,b,c,d)=>road(a,b,c,d,5,true);
+ if(west||east){
+  const sign=west?-1:1;
+  box(sign*110,0,-.065,60,280,0,'#417d87');
+  if(crossing(block))link(sign*55,4,sign*141,4)
+ }
+ if(loop){
+  link(-141,42,-108,42);link(45,42,141,42);
+  link(-84,-141,-84,141);link(84,-141,84,141)
+ }else{
+  const left=west?-78:-141,right=east?78:141;
+  const join=core?block===144?-45:block===124?-42:block===51?-20:-33:-55;
+  if(block===93){link(left,42,-84,42);link(-84,4,join,4)}else link(left,4,join,4);
+  if(block===91){link(55,4,84,4);link(84,42,right,42)}else link(core?25:55,4,right,4);
+  if(core)link(join,4,26,4);
+  if(grid){
+   for(let x=-100;x<=100;x+=40){link(x,-141,x,-115);link(x,115,x,141)}
+   link(-100,-115,100,-115);link(-100,115,100,115)
+  }
+  const spine=grid?100:core&&block!==51?99:84;
+  for(let side of [-1,1]){
+   let x=side*spine;
+   if(west&&side<0||east&&side>0)x=side*70;
+   if(core&&side<0&&cityOf(block)===0)x=join;
+   link(x,-115,x,115);
+   for(let s of [-1,1])link(x,s*115,side*84,s*141);
+   if(!core&&!grid){
+    link(x,-10,side*44,-10);
+    const rand=randomStream(9001+block*13+side);
+    for(let i=-7;i<=7;i++){
+     const b=i*16;if(Math.abs(b)<14||block===91&&i===2)continue;
+     const a=x-side*10;
+     if(rand()>.29)lot(a,b,side<0?Math.PI/2:-Math.PI/2,block*37+i+20);
+     else fir(a,b,7);
+     fir(a-side*7,b+5,6+rand()*4)
+    }
+   }
+  }
+ }
+ if(show&&zoom<.85){
+  for(let s of [-1,1]){
+   const id=block+s;
+   if(neighbors[block].includes(id))tag(s*119,block===91&&s===1||block===93&&s===-1?36:y,2,(s<0?'← ':'')+title(id)+(s>0?' →':''),'#ffdf91')
+  }
+ }
+}
+function landscape(){
+ const key=[block,cx,cy,angle,pitch,zoom,season,show,darkness()>.4].join('/');
+ if(key===terrainKey){pixels.set(terrainPixels);depth.set(terrainDepth);labels=terrainTags.slice();return}
+ pixels.fill(shade('#698351'));depth.fill(-1e6);mosaic=true;
+ const origin=block,own=settings;
+ const marginX=(Math.abs(C)*640+Math.abs(S)*400/U)/K+26;
+ const marginY=(Math.abs(S)*640+Math.abs(C)*400/U)/K+26;
+ function tile(dx,dy){
+  const x=dx*280,y=dy*280,id=origin+20*dy+dx;
+  if(id<0||id>=200||origin%20+dx<0||origin%20+dx>19||Math.abs(x-cx)>140+marginX||Math.abs(y-cy)>140+marginY)return;
+  block=id;settings=id===origin?own:towns.get(id)?.settings||{};
+  local(x,y,0,()=>{
+   lots=[];
+   box(0,0,-.09,280,280,0,season===0?'#d3dfe2':special(block)&&![92,72,73].includes(block)?'#99978c':zone(block)==='Pine Woods'?'#61794b':'#879e60');
+   drawSector();connectors()
+  })
+ }
+ for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if(i||j)tile(i,j);
+ tile(0,0);block=origin;settings=own;mosaic=false;
+ terrainPixels=pixels.slice();terrainDepth=depth.slice();terrainTags=labels.slice();terrainKey=key
+}
+function drawSector(){
  if(special(block))buildPlan();
  else{
- pixels.fill(shade(season===0?'#d4e3ed':season===1?'#94b86d':season===2?'#72954c':{'Pine Woods':'#64794b','Waterfront':'#8c9564','Orchards':'#9fa152','Midtown':'#999485','Hillside':'#889655'}[zone(block)]));depth.fill(-1e6);
+ if(!mosaic)pixels.fill(shade(season===0?'#d4e3ed':season===1?'#94b86d':season===2?'#72954c':{'Pine Woods':'#64794b','Waterfront':'#8c9564','Orchards':'#9fa152','Midtown':'#999485','Hillside':'#889655'}[zone(block)]));if(!mosaic)depth.fill(-1e6);
  box(0,4,-.05,120,7,0,'#c3b69e');box(0,4,-.04,120,4.7,0,'#615e58');
  for(let i=-23;i<25;i++)box(i*2,4,-.03,1.02,.09,0,'#eac978');
  for(let i=0;i<8;i++)box(-10,2+i*.55,-.02,2.6,.27,0,'#eae0cd');
@@ -1853,13 +2078,20 @@ function world(){
   if(zone(block)!=='Midtown'||i%3===0)tree(x,y,i+block)
  });
  scenery();}
+}
+function world(){
+ let selected=people[sel],target=selected.z||selected;
+ let bx=busPosition(run?acc:0);
+ if(tracking){cx=selected===bus?bx:target.x;cy=selected===bus?3.8:target.y;cy-=.85}
+ C=Math.cos(angle);S=Math.sin(angle);U=Math.sin(pitch);V=Math.cos(pitch);K=zoom*43;labels=[];spots=[];
+ landscape();
  neighborsView();
  facilities();
- shelter();drawItems();for(const r of buildings())drawDoor(r);if(settings.cars)vehicle(bx,3.8);drawRelief();
+ extras();shelter();drawItems();for(const r of buildings())drawDoor(r);if(settings.cars)vehicle(bx,3.8);drawRelief();
  let mx=marketX();box(mx,9.7,0,6,4,.1,'#c5b69d');
  for(let i=0;i<5;i++){box(mx-2+i,10,.11,.94,1,.9,'#986336');gem(mx-2+i,10,1.09,.34,.31,i%2?'#c4422a':'#8eaa3c')}
  if(show&&zoom>.32)tag(mx,10,2,'MARKET');
- for(let p of people)if(!p.gone&&p!==bus)human(p);
+ for(let p of people)if(!p.gone&&p!==bus)human(p,false,p.height||0);
  for(let a of infected)human(a,true);
  if(dog.species){
  let {x,y}=dog;
@@ -1924,11 +2156,13 @@ function tileAt(x,y){
 }
 function atlasPoint(x,y){return [mapX+(x-640)/scaleMap,mapY+(y-400)/scaleMap]}
 function mapTarget(x,y){return tileAt(...atlasPoint(x,y))}
+let streetView;
 function openPoint(x,y){
  let [a,b]=atlasPoint(x,y),id=tileAt(a,b);
  for(let [index,text] of [[104,'Seattle'],[124,'Stadiums'],[144,'SoDo'],[84,'Seattle Center'],[51,'Kirkland'],[57,'Redmond'],[133,'Bellevue'],[72,'Rose Hill'],[92,'Bridlewood']]){
   let [cx,cy]=center(index);if(Math.abs(a-cx)*scaleMap<Math.min(sector(index)[2]*.88,text.length*5.5+8)&&Math.abs(b-cy)*scaleMap<15){id=index;break}
  }
+ if(streetView&&id===block&&streetView[0]===id){[,cx,cy,zoom,angle,pitch]=streetView;tracking=false;return}
  visit(id,lake(a,b)||!!crossing(id))
 }
 function drawAtlas(){
@@ -2011,7 +2245,7 @@ function region(){
   for(let id of trip.path)c.lineTo(...center(id));c.stroke();
   let u=(trip.path.length-1)*(t-trip.start)/(trip.until-trip.start),n=Math.floor(u);
   const [x,y]=center(trip.path[n]),[a,b]=center(trip.path[n+1]);
-  badge(x+(a-x)*(u-n),y+(b-y)*(u-n),trip.p.name+(trip.car?' • CAR':' • WALK'),'#ffff94',14)
+  badge(x+(a-x)*(u-n),y+(b-y)*(u-n),trip.p.name+(trip.mode?' • '+trip.mode.toUpperCase():trip.car?' • CAR':' • WALK'),'#ffff94',14)
  }
  c.restore();
  for(const trip of journeys){
@@ -2066,12 +2300,11 @@ function adjust(k,x,y){
   mapY=clamp(ay-((y??400)-400)/scaleMap,400/scaleMap,800-400/scaleMap)
   return
  }
- let old=zoom;zoom=clamp(zoom*k,.065,5);
+ let old=zoom;if(old>=.105)streetView=[block,cx,cy,Math.max(.2,old),angle,pitch];zoom=clamp(zoom*k,.065,5);
  if(zoom<.105){tracking=false;hover=block;scaleMap=2;let [a,b]=center(block);mapX=clamp(a,320,960);mapY=clamp(b,200,600);return}
  if(x!=null&&!tracking){
   let f=(1/old-1/zoom)/43;
-  cx=clamp(cx+((x-640)*C+(y-400)*S/U)*f,-extent(),extent());
-  cy=clamp(cy+(-(x-640)*S+(y-400)*C/U)*f,-extent(),extent())
+  pan(((x-640)*C+(y-400)*S/U)*f,(-(x-640)*S+(y-400)*C/U)*f)
  }
 }
 $('minus').onclick=()=>adjust(.75);$('plus').onclick=()=>adjust(1.4);
@@ -2092,11 +2325,7 @@ cv.onpointermove=e=>{
  }
  if(dragged&&zoom>=.105){
  if(e.buttons===2||e.shiftKey){angle+=dx*.009;pitch=clamp(pitch+dy*.006,.32,1.32)}
- else{tracking=false;let f=W/cv.getBoundingClientRect().width/K;cx=clamp(cx-(dx*C+dy*S/U)*f,-extent(),extent());cy=clamp(cy-(-dx*S+dy*C/U)*f,-extent(),extent())}
-  if(!tracking&&e.buttons!==2&&!e.shiftKey){
-   if(cx>=extent())travel(1,0);else if(cx<=-extent())travel(-1,0);
-   else if(cy>=extent())travel(0,1);else if(cy<=-extent())travel(0,-1)
-  }
+ else{let f=W/cv.getBoundingClientRect().width/K;pan(-(dx*C+dy*S/U)*f,-(-dx*S+dy*C/U)*f)}
  }pointers.set(e.pointerId,e)
 };
 cv.onpointercancel=e=>pointers.delete(e.pointerId);
@@ -2118,20 +2347,24 @@ cv.onpointerup=e=>{
   }
   if(hit){tracking=false;cx=hit.x;cy=hit.y;zoom=1.45;return}
   const dx=(x-640)/K,dy=(y-400)/K/U;
-  tracking=false;cx+=dx*C+dy*S;cy+=-dx*S+dy*C;zoom=.71;
+  pan(dx*C+dy*S,-dx*S+dy*C);zoom=.71;
   let best=9,px=cx,py=cy;
   for(const [u,v,h] of [[roomX(-1),-3,4],[shopX(),9,3],...(special(block)?lots:[])]){let d=Math.hypot(px-u,py-v+h/2);if(d<best){best=d;cx=u;cy=v;zoom=1.45}}
  }
 };
 let last=performance.now(),prev=-1,viewKey;
 // Move through the same adjacency graph used by regional spread.
-function extent(){return special(block)?115:30}
+function extent(){return HALF}
 function travel(dx,dy){
- let next=block+dx+20*dy;
- if(!neighbors[block].includes(next))return;
- const currentZoom=zoom;
- visit(next);zoom=currentZoom;
- cx=dx?-dx*19:0;cy=dy?-dy*12:-4;
+ const next=block+dx+20*dy;
+ if(!neighbors[block].includes(next))return false;
+ const camera=[cx-280*dx,cy-280*dy,zoom,angle,pitch];
+ visit(next);[cx,cy,zoom,angle,pitch]=camera;tracking=false;return true
+}
+function pan(dx,dy){
+ tracking=false;cx+=dx;cy+=dy;
+ for(let i=0;i<5&&Math.abs(cx)>HALF;i++)if(!travel(Math.sign(cx),0)){cx=Math.sign(cx)*HALF;break}
+ for(let i=0;i<5&&Math.abs(cy)>HALF;i++)if(!travel(0,Math.sign(cy))){cy=Math.sign(cy)*HALF;break}
 }
 function frame(now){
  let dt=Math.min(.25,(now-last)/1000);last=now;
