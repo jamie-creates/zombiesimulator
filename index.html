@@ -5,8 +5,8 @@
 </style>
 <main><header><h1>RIVERFALL</h1><div id=stock></div><select id=seasonStart aria-label="Starting season (restarts game)" title="Starting season • changing restarts the game"><option value="273">Autumn start</option><option value="0">Winter start</option><option value="90">Spring start</option><option value="181">Summer start</option></select><select id=limit aria-label="Duration"><option value=1000>1,000 days</option><option value=2000>2,000 days</option></select><select id=speed aria-label="Speed"><option value=.25>15 min/s</option><option value=1>1 hr/s</option><option value=6>6 hr/s</option><option value=24>1 day/s</option><option value=480>20 days/s</option></select><button id=play>▶ Start</button><button id=reset>Restart</button></header>
 <article><div><div id=scene><canvas id=map width=1280 height=800></canvas></div><section id=resPanel hidden style="background:#1b2835;color:#ffdd8a;padding:9px;border-left:3px solid #ffce68"><div class=row><b id=resTitle></b><select id=level aria-label="Building floor"></select><select id=tenant aria-label="Resident"></select></div><small id=resInfo style="color:#c7dfdf"></small></section>
-<nav><button onclick="landmarkView(92,-94,42,.38)">Bridle Trails road</button><button id=rail>Rail yard</button><button id=stable>Police stables</button><button id=pier>Ferry</button><button id=minus>−</button><button id=plus>+</button><button id=follow>Follow</button><button id=home>Neighborhood</button><button id=region>Region</button><button onclick="visit(104)">Downtown</button><button onclick="visit(124)">Stadiums</button><button onclick="visit(144)">SoDo</button><button id=startBlock>Bridlewood</button><button onclick="visit(72)">Rose Hill</button><button onclick="visit(110,true)">SR 520</button><button onclick="visit(150,true)">I-90</button><select id=places aria-label="Visited locations"></select><button id=names>Labels</button><button onclick="angle-=.4">↶</button><button onclick="angle+=.4">↷</button><button id=wide>⛶</button></nav>
-<div class=row id=cityStats></div><div class=panel style="margin-top:10px"><div class=row><small>CAMP RADIO</small><button id=radio>Radio</button><select id=station aria-label="Destination camp"></select><button id=walk>Walk</button><button id=car>Car</button><button id=horse>Horse</button><button id=boat>Boat</button><button id=arrival>View destination</button></div><p id=listen></p><div class=row><small>TWO-WAY RADIO</small><select id=band aria-label="Channel"></select><select id=contact aria-label="Contact" style="max-width:230px"></select><button id=hail>Call</button></div><div id=traffic style="background:#151e30;color:#f6e8c2;padding:9px;margin:6px 0;max-height:85px;overflow:auto;line-height:1.5"></div><small>Roll call reaches everyone available. Other channels change operators every 8 hours. Each household monitors all four.</small><div class=row><b id=dispatch></b><span id=campInfo></span><button id=campView>View camp</button></div><details><summary>Radio messages</summary><div id=bulletins></div></details></div><div id=help>Open Ferry → Open SR 520 landing → select the landing to sail. Ride from Bridlewood to a radio camp. In SoDo choose Climb silo for four hours of cover. Rain barrels restore energy every six hours. Region → click any block to visit • Scroll or pinch to zoom • Drag with one finger to explore • Hold near an edge while dragging to keep scrolling • Right-drag to orbit • Select a person to follow • Space to pause</div>
+<nav><button onclick="landmarkView(92,-94,42,.38)">Bridle Trails road</button><button id=rail>Rail yard</button><button id=stable>Police stables</button><button id=pier>Ferry</button><button id=lakeView>Lake Washington</button><button id=trails>Bridle Trails woods</button><button id=minus>−</button><button id=plus>+</button><button id=follow>Follow</button><button id=home>Neighborhood</button><button id=region>Region</button><button onclick="visit(104)">Downtown</button><button onclick="visit(124)">Stadiums</button><button onclick="visit(144)">SoDo</button><button id=startBlock>Bridlewood</button><button onclick="visit(72)">Rose Hill</button><button onclick="visit(110,true)">SR 520</button><button onclick="visit(150,true)">I-90</button><select id=places aria-label="Visited locations"></select><button id=names>Labels</button><button onclick="angle-=.4">↶</button><button onclick="angle+=.4">↷</button><button id=wide>⛶</button></nav>
+<div class=row id=cityStats></div><div class=panel style="margin-top:10px"><div class=row><small>CAMP RADIO</small><button id=radio>Radio</button><select id=station aria-label="Destination camp"></select><button id=walk>Walk</button><button id=car>Car</button><button id=horse>Horse</button><button id=boat>Boat</button><button id=arrival>View destination</button></div><p id=listen></p><div class=row><small>TWO-WAY RADIO</small><select id=band aria-label="Channel"></select><select id=contact aria-label="Contact" style="max-width:230px"></select><button id=hail>Call</button></div><div id=traffic style="background:#151e30;color:#f6e8c2;padding:9px;margin:6px 0;max-height:85px;overflow:auto;line-height:1.5"></div><small>Roll call reaches everyone available. Other channels change operators every 8 hours. Each household monitors all four.</small><div class=row><b id=dispatch></b><span id=campInfo></span><button id=campView>View camp</button></div><details><summary>Radio messages</summary><div id=bulletins></div></details></div><div id=help>Select a shoreline adult and choose Boat refuge to spend six hours offshore. Follow tracks their boat. Open Ferry → Open SR 520 landing → select the landing to sail. Ride from Bridlewood to a radio camp. In SoDo choose Climb silo for four hours of cover. Rain barrels restore energy every six hours. Region → click any block to visit • Scroll or pinch to zoom • Drag with one finger to explore • Hold near an edge while dragging to keep scrolling • Right-drag to orbit • Select a person to follow • Space to pause</div>
 <div class=panel><small>HOUSEHOLD JOURNAL</small><div id=log></div><details><summary id=crisisTitle>Household crises</summary><div id=history></div></details></div></div>
 <aside><div id=group></div><h2 id=who></h2><div id=status></div><div id=kills></div><div id=needs></div><h3>ATTRIBUTES</h3><div id=traits></div><h3>TRUST · OUT OF 10</h3><div id=bonds style="max-height:165px;overflow:auto"></div><small>Higher trust makes nearby survivors more willing to share meals and give first aid.</small><h3>LOCAL SITES</h3><div id=local></div><h3>GIVE AN ORDER</h3><div id=actions class=row></div><h3>HOUSEHOLD</h3><div class=row><button id=lights></button><button id=quiet></button></div><p id=alert></p><div id=info style="margin-top:10px;color:#b9c5d5"></div></aside></article>
 <details><summary>How to play and how the simulation works</summary>
@@ -21,7 +21,7 @@ function rollSkill(previous){
  do { value=30+Math.floor(Math.random()*71) } while(value===previous);
  return value
 }
-const jobs={'Climb silo':[17,-5,4],'Build camp':[0,10,3],'Camp rest':[0,10,3],Rest:[-6,-4,3],Eat:[1,-3,.5],Cook:[4,-5,1.5],Scavenge:[10,8,2],Drive:[1,3,4],'Drive to shop':[1,3,4],Refuel:[1,3,1],Ride:[1,3,2],Recover:[1,3,3],Tend:[-3,-5,1],Shelter:[-2,-2,6],Raid:[0,8,2],Hide:[0,0,6]};
+const jobs={'Boat refuge':[0,-34,6],'Climb silo':[17,-5,4],'Build camp':[0,10,3],'Camp rest':[0,10,3],Rest:[-6,-4,3],Eat:[1,-3,.5],Cook:[4,-5,1.5],Scavenge:[10,8,2],Drive:[1,3,4],'Drive to shop':[1,3,4],Refuel:[1,3,1],Ride:[1,3,2],Recover:[1,3,3],Tend:[-3,-5,1],Shelter:[-2,-2,6],Raid:[0,8,2],Hide:[0,0,6]};
 let people,infected,food,meals,fuel,med,t,seed,run,sel,zoom,cx,cy,tracking,events,areas,acc,show=true,spots=[],end=false,bus,dog;
 const rng=()=>((seed=seed*16807%2147483647)/2147483647),clamp=(a,l,h)=>Math.max(l,Math.min(h,a)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),day=()=>Math.floor(t/24)+1;
 let activeHours=0,frozen=false,temp=0,season=0,dateLabel='',sunrise=6,sunset=18,startOffset=273;
@@ -121,7 +121,7 @@ function visit(i,water=false){
  saveTown();
  if(towns.has(i))loadTown(i);else {block=i;createTown([]);saveTown()}
  home();hover=-1;viewKey=null;spots=[];
- if(water){cy=17;cx=0;zoom=.76}
+ if(water){cy=4;cx=bank(i)*155;zoom=.22}
  roster();update()
 }
 function reset(){
@@ -148,7 +148,7 @@ function looseItems(){
  ]
 }
 function collect(p){
- if(p.riding||p.child||p===bus||p.gone)return;
+ if(p.afloat||p.riding||p.child||p===bus||p.gone)return;
  const i=settings.items.findIndex(o=>!p[o.kind]&&dist(p,o)<1.55&&clearLine(p,o));
  if(i<0)return;
  const [item]=settings.items.splice(i,1);
@@ -256,7 +256,8 @@ $('places').onchange=()=>visit(+$('places').value);
 $('startBlock').onclick=()=>visit(92);
 function displaced(){return buildings()[0].broken===true}
 function allowed(p,j){
- if(p.height||p.riding||p===bus)return false;
+ if(p.height||p.riding||p===bus||p.afloat)return false;
+ if(j==='Boat refuge')return !!bank(block)&&!p.bite&&!p.child&&!people.some(o=>!o.gone&&o!==p&&(o.afloat||o.job===j));
  if(j==='Climb silo')return block===144;
  if(j==='Build camp')return displaced()&&!p.child&&!p.gone&&!settings.camp&&!people.some(o=>!o.gone&&o.job===j);
  if(j==='Camp rest')return !!settings.camp;
@@ -272,7 +273,7 @@ function order(p,j){
  if(j&&!allowed(p,j))return;
  if(bus===p||p.riding)return;
  p.job=j;p.work=0;p.state=j?'Heading to '+j.toLowerCase():'Choosing a task';
- if(j){let [x,y]=jobs[j];if(driving(j)||j==='Ride'){p.tx=tank().x;p.ty=vehicleY();return}if(j==='Climb silo'){p.tx=x;p.ty=y;return}if(j==='Build camp'||j==='Camp rest'){[x,y]=campXY();y+=1.65}
+ if(j){let [x,y]=jobs[j];if(j==='Boat refuge'){p.tx=bank(block)*101;p.ty=-34;return}if(driving(j)||j==='Ride'){p.tx=tank().x;p.ty=vehicleY();return}if(j==='Climb silo'){p.tx=x;p.ty=y;return}if(j==='Build camp'||j==='Camp rest'){[x,y]=campXY();y+=1.65}
  else if(j==="Raid")x=shopX();else if(j==="Hide"){x=18;y=block===92?-13:-3}else if(j==="Scavenge")x=marketX();else if(j!=="Drive")x=roomX(x);p.tx=x+(p.i%3-1)*.68;p.ty=y+Math.floor(p.i/3)*.66}
 }
 // Stable identities survive camp transfers. Reading relationships never advances the simulation RNG.
@@ -310,6 +311,7 @@ function auto(p){
  if(!frozen&&fenced()&&infected.some(a=>dist(a,p)<4)&&!p.child&&p.skill[0]<58)return order(p,'Hide');
  if(p.energy<22||darkness()>.65&&p.energy<74&&p.full>36)return order(p,settings.camp&&!p.child?'Camp rest':'Rest');
  if(!p.child&&food>=2&&meals<2&&!people.some(o=>o.job==='Cook'))return order(p,'Cook');
+ if(bank(block)&&displaced()&&infected.length>=2&&p.full>40&&p.energy>40&&allowed(p,'Boat refuge'))return order(p,'Boat refuge');
  let j=allowed(p,'Build camp')?'Build camp':
  settings.camp&&p.energy<35?'Camp rest':p.full<40&&meals?'Eat':p.energy<29?'Rest':p.hp<72&&med?'Tend':
  p.child?(p.energy<60?'Rest':'Shelter'):
@@ -539,7 +541,7 @@ function radioStations(){
  return [...campIDs].filter(i=>i!==block&&towns.get(i).settings.radio).sort((a,b)=>route(block,a).length-route(block,b).length)
 }
 function depart(p,to,car,mode=''){
- if(!p||p.height||p.riding)return;
+ if(!p||p.height||p.riding||p.afloat)return;
  if(mode==='boat'&&(!settings.boats||![51,110].includes(to)))return;
  if(mode==='horse'&&(!settings.horses||p.child))return;
  if(end||!settings.radio||!p||p.gone||p.escaping||p.shelteredUntil||p.bite||p===bus||!campIDs.has(to)||block===to||!towns.get(to).settings.radio||spaces(to)<=0)return;
@@ -661,7 +663,7 @@ function radioUI(){
  $('campInfo').textContent=settings.camp?settings.camp+' camp • '+spaces(block)+' spaces • '+settings.cars+' vehicles':people.some(o=>o.job==='Build camp')?'Camp under construction':(displaced()?'Home breached • Camp available':'Home intact • Camp locked')+' • '+settings.cars+' vehicles';
  $('campView').disabled=!settings.camp;
  const id=radioChoice,path=id===null?[]:route(block,id),trip=journeys.find(j=>j.p===p);
- const locked=end||id===null||p.escaping||p.shelteredUntil||p.gone||p.bite||p===bus||spaces(id)<=0;
+ const locked=end||p.afloat||id===null||p.escaping||p.shelteredUntil||p.gone||p.bite||p===bus||spaces(id)<=0;
  $('horse').disabled=locked||!settings.horses||p.child||!!p.height;
  $('horse').textContent='Ride · '+settings.horses;
  const openLanding=block===51&&!campIDs.has(110);
@@ -705,6 +707,8 @@ function landmarkView(id,x,y,z){
 }
 $('rail').onclick=()=>landmarkView(144,24,-14,.54);
 $('stable').onclick=()=>landmarkView(92,0,45,.86);
+$('lakeView').onclick=()=>landmarkView(110,-394,4,.135);
+$('trails').onclick=()=>landmarkView(91,0,-74,.18);
 $('pier').onclick=()=>landmarkView(51,-24,12,.84);
 function patrolPose(a){
  // The model faces local +Y. Rotate that axis onto the tangent of the patrol path.
@@ -865,7 +869,7 @@ function style(i=block){if(zone(i)==="Midtown")return cityOf(i)===2?0:2;if(i===9
 function site(i=block){if(i===92)return "Grocery";if(i===72)return "Clinic";return ['Clinic','Grocery','Gun shop','Grocery','Clinic','Grocery','Gun shop'][(i*5+Math.floor(i/20))%7]}
 function fenced(i=block){return i===92||i%3===1}
 function shopX(){return marketX()>=0?-12:12}
-function hidden(p){return p.coverUntil>t||p.riding||p.height>1||p.state==='Hide'&&p.job==='Hide'&&fenced()}
+function hidden(p){return !!p.afloat||p.coverUntil>t||p.riding||p.height>1||p.state==='Hide'&&p.job==='Hide'&&fenced()}
 function raidJob(){return settings.stock>0&&!people.some(p=>p.job==='Raid')?'Raid':'Scavenge'}
 
 const darkness=()=>clamp((Math.abs((t+8)%24-12)-(sunset-sunrise)/2+1)/2,0,1);
@@ -975,7 +979,7 @@ function signals(){
   emit(x+6*tank().dir,vehicleY(),'HEADLIGHTS',night*26,true)
  }
  for(const p of people){
-  if(p.gone||p.riding||p===bus)continue;
+  if(p.gone||p.riding||p.afloat||p===bus)continue;
   if(p.panic>t)emit(p.x,p.y,'PANIC',18);
   else if(p.state==='Running away')emit(p.x,p.y,'RUNNING',16);
   else if(p.state.startsWith('Walking'))emit(p.x,p.y,'STEPS',(p.aware?3:9)*volume);
@@ -1263,7 +1267,7 @@ function localTick(){
  for(let p of live)if(p!==bus&&!hidden(p)&&touches(a,p))bitten(p)
  }
  doorPressure();
- let lead=live.find(p=>p.i===dog.owner&&p!==bus)||live.find(p=>p!==bus);
+ let lead=live.find(p=>p.i===dog.owner&&!p.afloat&&p!==bus)||live.find(p=>!p.afloat&&p!==bus);
  if(dog.species==='Cat')move(dog,roomX(-3)+2*Math.cos(t*.6),-3+1.7*Math.sin(t*.6),.25);
  else if(dog.species&&lead)move(dog,lead.x+.85,lead.y+.6,.8);
  // Shuffle available adults before assigning open supply runs.
@@ -1283,6 +1287,7 @@ function localTick(){
   if(p.climb>=32){p.climb=0;order(p,'')}
   continue
  }
+ if(p.afloat){afloatTick(p);continue}
  if(p.riding)continue;
  if(p===bus){roadTick();continue}
  if(p.coverUntil>t)continue;
@@ -1325,6 +1330,10 @@ function localTick(){
   if(next!==options[0]){p.state='Walking around danger • '+j;move(p,next.x,next.y,step);continue}
  }
  p.state='Walking • '+j;move(p,p.tx,p.ty,(.5+speed*.008)*(settings.quiet?.75:1)*(p.energy<10?.5:1));continue
+ }
+ if(j==='Boat refuge'){
+  if(p.bite||!bank(block)){order(p,'');continue}
+  p.afloat=t+6;afloatTick(p);note(p.name+' took shelter offshore.');continue
  }
  if(j==='Ride'){p.state='Waiting for pickup';if(++p.work>12||!settings.cars)order(p,'');continue}
  if(driving(j)&&j!=='Recover'){if(Math.abs(p.x-tank().x)>.1){order(p,'');continue}startRide(p);continue}
@@ -1610,7 +1619,7 @@ local(0,block===92?-10:0,0,()=>{
  })
 }
 function cedar(x,y,h){
- if(obscures(x,y,4,9))return;
+ if(obscures(x,y,h*.5,h))return;
  box(x,y,0,.32,.32,h*.65,'#694938');
  for(let j=0;j<4;j++){
   let z=h*(.19+j*.17),r=h*(.24-.036*j);
@@ -1743,21 +1752,7 @@ function interiors(draw){
 function scenery(){
  let type=zone(block),color=['#ac664a','#d0ac82','#a8a394','#8c7363','#cc9c64'][block%5];
  district();
- if(type==='Waterfront'){
-  box(0,40,.04,130,54,0,'#417d87');
-  for(let i=0;i<125;i++)box(i*13%61-30+Math.sin(t+i),13.3+i*17%13,.05,.72,.045,0,'#89b5ae');
-  if(crossing(block)){
-   if(show)tag(0,24,2,crossing(block)+' / LAKE WASHINGTON');
-   for(let k=13;k<60;k+=2){box(0,k,.45,.09,1.2,.02,'#f6cb5f');box(0,k,.07,6,1.7,.16,'#919698')}
-   box(0,36,.1,5,48,.33,'#5a5654');
-   for(let j of [-2.4,2.4]){
-    box(j,36,.47,.13,48,.35,'#c4b99b');
-    for(let k=13;k<60;k+=6){box(j,k,.45,.09,.09,2.8,'#586267');box(j*.88,k,3.22,.7,.16,.09,'#e3d5aa')}
-   }
-  }else{
-   box(0,15,.08,2,5,.24,'#875e40');box(2,17,.16,1.4,3,.56,'#ac5538');box(2,17,.72,1.07,1.91,.35,'#eee3ca')
-  }
- }else for(let i=-5;i<=5;i++){
+ if(type!=="Waterfront")for(let i=-5;i<=5;i++){
   let x=i*6;
   if(type==='Orchards')for(let k=0;k<6;k++)box(x+k-2.5,19,.02,.7,10,.08,k%2?'#805334':'#a88748');
   else if(type==='Midtown'){
@@ -2173,6 +2168,93 @@ $('level').onchange=()=>{if(residence){residence.floor=+$('level').value;listing
 $('tenant').onchange=()=>{if(residence){profile=residence.rows[residence.floor][+$('tenant').value];viewKey=null}};
 
 const HALF=140;
+// The lake sits between columns 9 and 10. Keep population IDs independent of map distances.
+const lakeGap=1120;
+function worldX(id){return (id%20)*280+(id%20>=10?lakeGap:0)}
+function bank(id){return id%20===9?1:id%20===10?-1:0}
+function forest(id,x,y){
+ if(special(id))return id===92&&Math.abs(x)>92&&Math.abs(y-42)>24;
+ if(bank(id)&&bank(id)*x>59)return false;
+ if(Math.abs(x)>63&&Math.abs(x)<93)return false;
+ return Math.abs(y)>32&&Math.abs(y-42)>((id===91&&x>82||id===93&&x< -82)?20:0)
+}
+function woodland(){
+ const tall=zone(block)==='Pine Woods',rand=randomStream(47053+block*43);
+ const spacing=tall?7:10;
+ for(let i=-135;i<138;i+=spacing)for(let j=-135;j<138;j+=spacing){
+  const x=i+rand()*spacing*.7,y=j+rand()*spacing*.7,h=(tall?10:6)+rand()*(tall?16:10),v=rand();
+  if(!forest(block,x,y)||Math.abs(x)>136||Math.abs(y)>136||Math.abs(Math.abs(x)-84)<7||Math.abs(y)>110&&Math.abs(x)>69&&Math.abs(x)<99)continue;
+  if(v>(tall?.92:.72)||Math.sin(x*.071+y*.042)+Math.cos(y*.085)<-1.7)continue;
+  const p=project(x,y);if(p[0]<-K*9||p[0]>W+K*9||p[1]<-K*7||p[1]>H+K*h)continue;
+  if(v<.09)tree(x,y,Math.floor(h));else fir(x,y,h)
+ }
+}
+function launch(x,y,sail=false){
+ box(x,y,.04,6.4,2.5,.68,'#f3eee1');box(x,y,.22,6.55,2.56,.24,'#254969');
+ box(x,y,.72,5.6,2.12,.08,'#aa805b');box(x-.6,y,.8,2.6,1.8,.84,'#456578');
+ box(x-.6,y,1.65,2.82,2,.15,'#fdf4dc');
+ if(sail){
+  box(x+.55,y,.8,.1,.1,5.8,'#493e36');
+  tri(project(x+.5,y,6.5),project(x-2.8,y,2),project(x+.5,y,2),shade('#f7e9c7'));
+  tri(project(x+.7,y,5.8),project(x+2.9,y,1.1),project(x+.7,y,1.1),shade('#d56c44'))
+ }
+}
+function lakeScene(id,mx,my){
+ const x0=worldX(9)-worldX(id),row=Math.floor(id/20);
+ if(cx+mx<x0+72||cx-mx>x0+208+lakeGap)return;
+ local(x0,0,0,()=>{
+  for(let j=0;j<10;j++){
+   const y=(j-row)*280;
+   if(Math.abs(cy-y)>my+140)continue;
+   const rand=randomStream(301337+j*131);
+   box(700,y,-.045,1240,280,0,'#245e7b');
+   for(let k=0;k<14;k++){
+    const v=y-140+k*20;
+    const shore=u=>9+8*Math.sin(u*.024)+5*Math.sin(u*.072);
+    for(let side of [-1,1]){
+     const a=700+side*620,b=a+side*shore(v+row*280),d=a+side*shore(v+20+row*280);
+     for(let [w,z,col] of [[8,-.036,'#428a98'],[3,-.03,'#b9b18a'],[0,-.025,'#6b8b58']]){
+      quad(project(a+side*21,v,z),project(b-side*w,v,z),project(d-side*w,v+20,z),project(a+side*21,v+20,z),shade(col))
+     }
+    }
+   }
+   for(let k=0;k<1700;k++){
+    const u=104+rand()*1192,v=y-140+rand()*280,w=.5+rand()*3;
+    if(Math.abs(u-cx)<mx&&Math.abs(v-cy)<my)box(u,v,-.018,w,.06+rand()*.06,0,k%4?'#367593':'#78a4ac');
+    else rand()
+   }
+   for(let k=0;k<9;k++){
+    const u=133+k*137+rand()*35,v=y+(k%2?1:-1)*(25+rand()*92);
+    if(Math.abs(u-cx)<mx&&Math.abs(v-cy)<my)local(u,v,rand()*3,()=>launch(0,0,k%3!==0));else rand()
+   }
+   if(j===5||j===7){
+    road(80,y+4,1320,y+4,7,true);
+    for(let side of [-1,1])box(700,y+4+side*3.8,.05,1240,.24,.55,'#b3b2a5');
+    for(let u=100;u<1320;u+=24)if(Math.abs(cx-u)<mx){
+     box(u,y+.3,.05,.14,.14,4.5,'#657077');box(u,y+.75,4.55,.24,1,.12,'#eedfaa')
+    }
+    if(show)tag(700,y+4,3,j===5?'SR 520':'I-90')
+   }
+  }
+ })
+}
+function refugeDock(){
+ const s=bank(block);if(!s)return;
+ box(s*89,-34,.05,27,2,.28,'#986f4c');
+ for(let i=78;i<=102;i+=4)box(i*s,-34,.34,.08,2,.02,'#664732');
+ if(!people.some(p=>!p.gone&&p.afloat))launch(s*101,-31.5);
+ if(show)tag(s*101,-34,2.8,'LAKE REFUGE')
+}
+function afloatTick(p){
+ const remaining=p.afloat-t;
+ if(remaining<=0){
+  p.afloat=0;p.x=bank(block)*101;p.y=-34;p.oldX=p.x;p.oldY=p.y;
+  order(p,'');note(p.name+' returned to the dock.');return
+ }
+ p.x=bank(block)*(101+100*Math.min(1,remaining,6-remaining));p.y=-31.5;
+ p.state='Offshore refuge · '+remaining.toFixed(2)+' h left'
+}
+
 let mosaic=false;
 function connectors(){
  const west=block%20===10,east=block%20===9;
@@ -2181,7 +2263,7 @@ function connectors(){
  const link=(a,b,c,d)=>road(a,b,c,d,5,true);
  if(west||east){
   const sign=west?-1:1;
-  box(sign*110,0,-.065,60,280,0,'#417d87');
+
   if(crossing(block))link(sign*55,4,sign*141,4)
  }
  if(loop){
@@ -2254,18 +2336,18 @@ function landscape(){
  const marginX=(Math.abs(C)*640+Math.abs(S)*400/U)/K+26;
  const marginY=(Math.abs(S)*640+Math.abs(C)*400/U)/K+26;
  function tile(dx,dy){
-  const x=dx*280,y=dy*280,id=origin+20*dy+dx;
+  const id=origin+20*dy+dx,x=worldX(id)-worldX(origin),y=dy*280;
   if(id<0||id>=200||origin%20+dx<0||origin%20+dx>19||Math.abs(x-cx)>140+marginX||Math.abs(y-cy)>140+marginY)return;
   block=id;settings=id===origin?own:towns.get(id)?.settings||{};
   local(x,y,0,()=>{
    lots=[];
    box(0,0,-.09,280,280,0,season===0?'#d3dfe2':special(block)&&![92,72,73].includes(block)?'#99978c':zone(block)==='Pine Woods'?'#61794b':'#879e60');
-   drawSector();connectors()
+   drawSector();connectors();woodland()
   })
  }
  for(let j=Math.ceil((cy-marginY-HALF)/280);j<=Math.floor((cy+marginY+HALF)/280);j++)
-  for(let i=Math.ceil((cx-marginX-HALF)/280);i<=Math.floor((cx+marginX+HALF)/280);i++)if(i||j)tile(i,j);
- tile(0,0);block=origin;settings=own;mosaic=false;
+  for(let i=-(origin%20);i<20-origin%20;i++)if(i||j)tile(i,j);
+ tile(0,0);block=origin;settings=own;mosaic=false;lakeScene(origin,marginX,marginY);
  terrainPixels=pixels.slice();terrainDepth=depth.slice();terrainTags=labels.slice();terrainKey=key
 }
 function drawSector(){
@@ -2292,14 +2374,14 @@ function world(){
  landscape();
  neighborsView();
  facilities();
- extras();shelter();drawItems();for(const r of buildings())drawDoor(r);pumps();if(settings.cars){
+ refugeDock();extras();shelter();drawItems();for(const r of buildings())drawDoor(r);pumps();if(settings.cars){
  local(bx,by,bus&&tank().prev!==tank().x?Math.atan2(tank().y-tank().prevY,tank().x-tank().prev):tank().dir<0?Math.PI:0,()=>vehicle(0,0));
  if(show&&zoom>.4&&!bus)tag(bx,by,2,tank().broken?'BREAKDOWN':!fuel?'EMPTY':tank().kind+' · '+Math.round(fuel*25)+'%')
  }drawRelief();
  let mx=marketX();box(mx,9.7,0,6,4,.1,'#c5b69d');
  for(let i=0;i<5;i++){box(mx-2+i,10,.11,.94,1,.9,'#986336');gem(mx-2+i,10,1.09,.34,.31,i%2?'#c4422a':'#8eaa3c')}
  if(show&&zoom>.32)tag(mx,10,2,'MARKET');
- for(let p of people)if(!p.gone&&!p.riding&&p!==bus)human(p,false,p.height||0);
+ for(let p of people)if(!p.gone&&!p.riding&&p!==bus){if(p.afloat)launch(p.x,p.y);human(p,false,p.afloat?1.82:p.height||0)}
  for(let a of infected)human(a,true);
  if(dog.species){
  local(dog.x,dog.y,dog.heading||0,()=>{
@@ -2361,19 +2443,33 @@ function tileAt(x,y){
  if(lake(x,y)&&Math.abs(y-451)<18)return x<600?109:110;
  if(lake(x,y)&&Math.abs(y-581)<18)return x<610?149:150;
  const row=clamp(Math.floor((y-94)/65),0,9),eastSide=x>(edge(1,y)+edge(2,y))/2;
- const [l,,w]=sector(row*20+(eastSide?10:0));
+ const l=edge(eastSide?2:0,y),w=(edge(eastSide?3:1,y)-l)/10;
  return row*20+(eastSide?10:0)+clamp(Math.floor((x-l)/w),0,9)
 }
 function atlasPoint(x,y){return [mapX+(x-640)/scaleMap,mapY+(y-400)/scaleMap]}
 function mapTarget(x,y){return tileAt(...atlasPoint(x,y))}
+function groundPoint(id,a,b){
+ const east=id%20>=10,l=edge(east?2:0,b),w=(edge(east?3:1,b)-l)/10;
+ return [((a-l)/w-id%10-.5)*280,clamp((b-center(id)[1])*280/65,-139,139)]
+}
 let streetView;
 function openPoint(x,y){
  let [a,b]=atlasPoint(x,y),id=tileAt(a,b);
  for(let [index,text] of [[104,'Seattle'],[124,'Stadiums'],[144,'SoDo'],[84,'Seattle Center'],[51,'Kirkland'],[57,'Redmond'],[133,'Bellevue'],[72,'Rose Hill'],[92,'Bridlewood']]){
   let [cx,cy]=center(index);if(Math.abs(a-cx)*scaleMap<Math.min(sector(index)[2]*.88,text.length*5.5+8)&&Math.abs(b-cy)*scaleMap<15){id=index;break}
  }
- if(streetView&&id===block&&streetView[0]===id){[,cx,cy,zoom,angle,pitch]=streetView;tracking=false;return}
- visit(id,lake(a,b)||!!crossing(id))
+ if(!lake(a,b)&&!forest(id,...groundPoint(id,a,b))&&streetView&&id===block&&streetView[0]===id){[,cx,cy,zoom,angle,pitch]=streetView;tracking=false;return}
+ if(lake(a,b)){
+  const ratio=clamp((a-edge(1,b))/(edge(2,b)-edge(1,b)),0,1);
+  const row=clamp(Math.floor((b-94)/65),0,9);
+  id=row*20+(ratio<.5?9:10);
+  visit(id,true);cx=worldX(9)+80+1240*ratio-worldX(id);
+  cy=crossing(id)&&Math.abs(b-center(id)[1])<15?4:clamp((b-center(id)[1])*280/65,-139,139);
+  zoom=.14;return
+ }
+ const [u,v]=groundPoint(id,a,b);
+ visit(id);
+ if(Math.abs(u)<140&&Math.abs(v)<140&&forest(id,u,v)){cx=u;cy=v;zoom=.23}
 }
 function drawAtlas(){
  const layer=typeof OffscreenCanvas==='function'?new OffscreenCanvas(2560,1600):document.createElement('canvas');
@@ -2391,16 +2487,16 @@ function drawAtlas(){
  for(const side of [0,2]){
   let land=shores.map((p,i)=>[p[side],40*i]).concat(shores.map((p,i)=>[p[side+1],40*i]).reverse());
   line(land,'#c2bd94',7);line(land,'#7b946c',1,true);g.save();g.clip();
-  for(let y=0;y<800;y+=16)for(let x=0;x<1280;x+=17){
-   if(x+20<edge(side,y)||x>edge(side+1,y))continue;
-   let id=tileAt(x,y),dense=zone(id)==='Midtown',woods=zone(id)==='Pine Woods';
-   let park=woods||Math.sin(x*.022+y*.013)+Math.cos(y*.037-x*.01)>1.38;
+  for(let y=0;y<800;y+=6)for(let x=0;x<1280;x+=6){
+   if(x+6<edge(side,y)||x>edge(side+1,y))continue;
+   const id=tileAt(x+3,y+3),dense=zone(id)==='Midtown';
+   const park=forest(id,...groundPoint(id,x+3,y+3));
    g.fillStyle=park?'#507a58':dense?'#b3ac97':['#98a683','#899978','#a1a78c'][Math.floor(random()*3)];
-   g.fillRect(x,y,17,16);
-   if(!park){g.fillStyle='#e0d6b6';g.fillRect(x,y,17,.9);g.fillRect(x,y,.85,16)}
-   for(let k=0;k<(dense?12:7);k++){
-    let a=x+random()*13,b=y+random()*13;
-    if(park||random()<.28){g.fillStyle=random()>.5?'#366749':'#5e8553';g.fillRect(a,b,3,3)}
+   g.fillRect(x,y,6,6);
+   if(!park){g.fillStyle='#e0d6b6';if(y%18===0)g.fillRect(x,y,6,.9);if(x%18===0)g.fillRect(x,y,.85,6)}
+   for(let k=0;k<(park||dense?3:1);k++){
+    let a=x+random()*3,b=y+random()*3;
+    if(park||random()<.07){g.fillStyle=random()>.5?'#366749':'#5e8553';g.fillRect(a,b,3,3)}
     else{g.fillStyle='#59665d';g.fillRect(a+1,b+1,3.5,2.5);g.fillStyle=random()<.3?'#a87454':'#ded1b6';g.fillRect(a,b,3.5,2.5)}
    }
   }
@@ -2494,7 +2590,7 @@ function draw(){
  badge(114,45,'DAY '+Math.min(day(),+$('limit').value)+'  '+clock(),'#ffcf64',22);
  let alive=totalPop-areas.reduce((a,b)=>a+b,0)-[...towns.values()].reduce((n,h)=>n+h.people.filter(p=>p.gone&&!p.left).length,0);
  badge(1124,45,'ALIVE  '+alive.toLocaleString('en-US'),'#fff',22);
- if(zoom>=.105)badge(140,770,title(block),"#ffdc78",18);
+ if(zoom>=.105)badge(140,770,bank(block)*cx>90?'Lake Washington':title(block),"#ffdc78",18);
  if(!run)badge(640,45,end?'RUN COMPLETE':t?'PAUSED':'PRESS START','#fff',19)
 }
 function coords(e){
@@ -2605,16 +2701,16 @@ function extent(){return HALF}
 function pan(dx,dy){
  tracking=false;
  const size=2*HALF;
- const x=clamp((block%20)*size+cx+HALF+dx,0,20*size);
+ const x=clamp(worldX(block)+cx+HALF+dx,0,20*size+lakeGap);
  const y=clamp(Math.floor(block/20)*size+cy+HALF+dy,0,10*size);
- const col=Math.min(19,Math.floor(x/size)),row=Math.min(9,Math.floor(y/size));
+ const col=x<10*size+lakeGap/2?Math.min(9,Math.floor(x/size)):clamp(Math.floor((x-lakeGap)/size),10,19),row=Math.min(9,Math.floor(y/size));
  const id=row*20+col;
  if(id!==block){
   saveTown();
   if(towns.has(id))loadTown(id);else{block=id;createTown([]);saveTown()}
   hover=-1;viewKey=null;terrainKey='';spots=[];lots=[];roster();update()
  }
- cx=x-col*size-HALF;cy=y-row*size-HALF
+ cx=x-worldX(id)-HALF;cy=y-row*size-HALF
 }
 function frame(now){
  let dt=Math.min(.25,(now-last)/1000);last=now;edgeScroll(dt);
