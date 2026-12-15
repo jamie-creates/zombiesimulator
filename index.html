@@ -840,7 +840,7 @@ function style(i=block){if(zone(i)==="Midtown")return cityOf(i)===2?0:2;if(i===9
 function site(i=block){if(i===92)return "Grocery";if(i===72)return "Clinic";return ['Clinic','Grocery','Gun shop','Grocery','Clinic','Grocery','Gun shop'][(i*5+Math.floor(i/20))%7]}
 function fenced(i=block){return i===92||i%3===1}
 function shopX(){return marketX()>=0?-12:12}
-function hidden(p){return p.riding||p.height>1||p.state==='Hide'&&p.job==='Hide'&&fenced()}
+function hidden(p){return p.coverUntil>t||p.riding||p.height>1||p.state==='Hide'&&p.job==='Hide'&&fenced()}
 function raidJob(){return settings.stock>0&&!people.some(p=>p.job==='Raid')?'Raid':'Scavenge'}
 
 const darkness=()=>clamp((Math.abs((t+8)%24-12)-(sunset-sunrise)/2+1)/2,0,1);
@@ -1110,11 +1110,11 @@ function flee(p){
  const visible=active.filter(z=>dist(p,z)<7-3*darkness()&&clearLine(p,z));
  const occupied=r=>active.some(z=>indoors(z,r));
  if(!p.escaping&&!visible.length)return false;
- if(!p.escaping)note(p.name+' spotted infected and headed for shelter.');
+ if(!p.escaping){p.escapeDir=null;note(p.name+' spotted infected and headed for shelter.')}
  p.escaping=true;
  function secure(r){
   closeDoor(r);
-  p.escaping=false;p.destination=null;p.panic=0;
+  p.escaping=false;p.destination=null;p.escapeDir=null;p.toYard=false;p.panic=0;
   p.state='Behind closed doors';
   p.facing=r.out*Math.PI/2;p.shelteredUntil=t+1;
   note(p.name+' took cover in the '+(r===rooms[0]?'house':site().toLowerCase())+' and shut the door.');
@@ -1122,34 +1122,64 @@ function flee(p){
  if(room&&!room.broken&&!occupied(room)){secure(room);return true}
  const stride=(.94+p.skill[2]*.01)*(p.energy<10?.55:1);
  const entrance=r=>({x:r.x,y:r.y+r.out*.25});
- const danger=r=>active.some(z=>dist(z,entrance(r))<1.6);
- const cost=r=>dist(p,entrance(r))+(danger(r)?20:0);
- const safe=rooms.filter(r=>!r.broken&&!occupied(r)).sort((a,b)=>cost(a)-cost(b));
- if(!safe.includes(p.destination)||danger(p.destination))p.destination=safe[0];
- const goal=p.destination;
- let target;
- if(goal){
-  target={x:goal.x,y:goal.y-goal.out*1.4};
-  // Sidestep immediate danger without abandoning the chosen doorway.
-  const door=entrance(goal);
-  if(!room&&dist(p,door)>stride&&visible.some(z=>dist(p,z)<2.5)){
-   let best=-Infinity;
-   for(let i=0;i<16;i++){
-    const a=i*Math.PI/8,q={x:p.x+stride*Math.cos(a),y:p.y+stride*Math.sin(a)};
-    if(!clearLine(p,q)||rooms.some(r=>indoors(q,r)))continue;
-    const gap=Math.min(...visible.map(z=>dist(q,z)));
-    const score=-dist(q,door)+Math.min(2.5,gap)*1.8+rng()*(100-p.skill[0])*.002;
-    if(score>best){best=score;target=q}
-   }
+ // Keep a short memory of blocked exits while the crowd moves.
+ const yard={x:18,y:block===92?-13:-3};
+ const risks=active.filter(z=>!rooms.some(r=>indoors(z,r)));
+ const gap=q=>Math.min(12,...risks.map(z=>dist(z,q)));
+ function clearance(a,b){
+  const dx=b.x-a.x,dy=b.y-a.y;
+  let min=12;
+  for(const z of risks){
+   const u=clamp(((z.x-a.x)*dx+(z.y-a.y)*dy)/(dx*dx+dy*dy||1),0,1);
+   min=Math.min(min,Math.hypot(z.x-a.x-u*dx,z.y-a.y-u*dy))
   }
- }else{
-  // Both interiors compromised. Stay mobile and check for a safe room next tick.
-  const z=active.slice().sort((a,b)=>dist(p,a)-dist(p,b))[0];
-  if(!z){p.escaping=false;p.state="No intact shelter";return false}
-  target=room?entrance(room):{x:clamp(2*p.x-z.x,-22,22),y:clamp(2*p.y-z.y,-16,28)}
+  return min
+ }
+ const candidates=[];
+ function consider(q,r){
+  if(gap(q)<2.25){if(r)r.avoidUntil=t+1;return}
+  if(r&&r.avoidUntil>t&&risks.length)return;
+  const start=room?entrance(room):p;
+  const next=waypoint(start,q);
+  const margin=clearance(start,next);
+  const cost=dist(start,next)+dist(next,q)+Math.max(0,3-margin)*(2+p.skill[0]/25)
+   +Math.max(0,5-gap(q))*2+(r?0:5)-((r?p.destination===r:p.toYard)?3:0);
+  candidates.push({q,r,next,cost})
+ }
+ for(const r of rooms)if(!r.broken&&!occupied(r))consider(entrance(r),r);
+ if(fenced()&&risks.length)consider(yard,null);
+ candidates.sort((a,b)=>a.cost-b.cost);
+ const choice=candidates[0],goal=choice?.r;
+ p.destination=goal||null;p.toYard=!!choice&&!goal;
+ if(p.toYard&&dist(p,yard)<1){
+  p.escaping=false;p.toYard=false;p.escapeDir=null;p.coverUntil=t+1;p.state='Fenced refuge';return true
+ }
+ if(!choice&&!visible.length&&(!room||!occupied(room))){p.escaping=false;p.escapeDir=null;return false}
+ let target=room?entrance(room):choice?.next;
+ const exiting=room&&gap(entrance(room))>=1.6&&!active.some(z=>indoors(z,room)&&dist(z,entrance(room))<1.35);
+ if(goal&&!room&&dist(p,choice.q)<.33)target={x:goal.x,y:goal.y-goal.out*1.4};
+ else if(!exiting&&(!target||room||clearance(p,target)<1.85||gap(p)<2.5)){
+  // Sample an escape fan. Check the whole step, including the space between endpoints.
+  const threats=room?active.filter(z=>indoors(z,room)):risks;
+  const nearest=q=>Math.min(8,...threats.map(z=>dist(q,z)));
+  let best=-Infinity,step=null;
+  for(let i=0;i<24;i++){
+   const a=i*Math.PI/12,dx=Math.cos(a),dy=Math.sin(a);
+   const q={x:p.x+stride*dx,y:p.y+stride*dy};
+   if(Math.abs(q.x)>28||q.y< -22||q.y>29||!clearLine(p,q)||rooms.find(r=>indoors(q,r))!==room)continue;
+   const ahead={x:q.x+dx*1.6,y:q.y+dy*1.6};
+   const progress=target?dist(p,target)-dist(q,target):0;
+   const momentum=p.escapeDir?dx*p.escapeDir.x+dy*p.escapeDir.y:0;
+   const score=progress+Math.min(3,nearest(q))*1.7+Math.min(3,nearest(ahead))*.65+
+    momentum*.85-(clearLine(q,ahead)?0:1.3)-(room?0:Math.max(0,1.45-clearance(p,q))*10);
+   if(score>best){best=score;step=q}
+  }
+  target=step||p
  }
  const x=p.x,y=p.y;
  move(p,target.x,target.y,stride);
+ const len=Math.hypot(p.x-x,p.y-y);
+ if(len>.01)p.escapeDir={x:(p.x-x)/len,y:(p.y-y)/len};
  p.state='Running away';p.facing=Math.atan2(p.y-y,p.x-x);
  p.energy=Math.max(0,p.energy-1.1+p.skill[3]*.008);
  if(goal&&indoors(p,goal)&&!occupied(goal))secure(goal);
@@ -1212,6 +1242,8 @@ function localTick(){
  }
  if(p.riding)continue;
  if(p===bus){roadTick();continue}
+ if(p.coverUntil>t)continue;
+ if(p.coverUntil){p.coverUntil=0;p.state='Checking surroundings'}
  if(watchShelter(p))continue;
  let a=null,best=3;
  if(!frozen)for(let o of infected)if(dist(p,o)<best&&clearLine(p,o)){best=dist(p,o);a=o}
@@ -1289,7 +1321,7 @@ function update(){
  const warnings=buildings().map(r=>(r.out===1?'House':'Shop')+(r.broken?' door broken':r.since!=null?' breach in '+Math.ceil((r.since+.5-t)*60)+' min':'')).filter(s=>s.includes(' '));
  $('alert').textContent=(warnings.length?warnings.join(' · ')+' / ':'')+(active.length?active.map(a=>a.reason.toLowerCase()).filter((a,i,l)=>l.indexOf(a)===i).join(' · '):'No signals')+'  /  '+infected.filter(a=>a.reason).length+' alerted • Stress '+Math.round(stress*100)+'%';
  let p=people[sel];$('who').textContent=p.name+' · '+p.career;
-  $('status').textContent=p.state+(p.aware?' • Knows sound & light':'')+(p.cup?' • Cup':'')+(p.plank?' • Plank':'')+(p.bite&&!p.gone?' • BITTEN · '+remaining(p)+' left':'');
+  $('status').textContent=p.state+(p.escaping?(p.toYard?' • Fenced refuge':p.destination?' • '+(p.destination===buildings()[0]?'House':site()):' • Avoiding crowd'):'')+(p.aware?' • Knows sound & light':'')+(p.cup?' • Cup':'')+(p.plank?' • Plank':'')+(p.bite&&!p.gone?' • BITTEN · '+remaining(p)+' left':'');
  $('stock').textContent='Food '+food+'   •   Meals '+meals+'   •   '+(settings.cars?tank().kind+' '+Math.round(fuel*25)+'%'+(tank().broken?' BROKEN':''):'No vehicle')+'   •   Kits '+med;
  $('kills').textContent='Zombie kills • '+p.name+' '+p.kills+' / Household '+people.reduce((sum,o)=>sum+o.kills,0);
  $('needs').innerHTML=bars(['Health','Fullness','Energy'],[p.hp,p.full,p.energy]);$('traits').innerHTML=bars(attrs,p.skill);
