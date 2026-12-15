@@ -1,12 +1,12 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Riverfall • The last household</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#141923;color:#f6f1de;font:14px system-ui}main{max-width:1600px;margin:auto;padding:14px}header,nav,.row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}header{margin-bottom:12px}h1{font:bold 25px monospace;letter-spacing:2px;margin:0 auto 0 0;color:#ffcc64}button,select{background:#293143;color:inherit;font:600 13px system-ui;padding:9px;border:1px solid #41495b;border-radius:6px;cursor:pointer}button:hover,.active{border-color:#ffce68;color:#ffce68}#play{background:#ffcd65;color:#141923;min-width:85px}article{display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:12px}canvas{display:block;width:100%;touch-action:none;cursor:grab;aspect-ratio:16/10;background:#73784f}aside,.panel{background:#202736;padding:14px;border-radius:8px}nav{margin:8px 0}small,h3{color:#abb7c9;font: bold 12px monospace;letter-spacing:1px}h3{margin:14px 0 8px}h2{margin:5px 0;font-size:23px}#group{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}#group button{padding:6px 2px}#group i{display:block;width:18px;height:18px;border-radius:50%;margin:0 auto 4px;border:2px solid #ffffff61}.line{display:grid;grid-template-columns:100px auto 29px;align-items:center;gap:5px;margin:6px 0}.line span{text-align:right;font:13px monospace}progress{width:100%;height:10px;accent-color:#80d8bb}#traits progress{accent-color:#eab45b}#actions button{padding:7px}#log{font:14px/1.7 monospace;color:#d6dce5}b,#status{color:#ffce68}#status{min-height:38px}details{margin-top:12px;line-height:1.7;color:#c4ccda}summary{cursor:pointer}#stock{margin:0 auto 0 0;font: bold 14px monospace;color:#94dfbe}#help{color:#aab7ca;margin:10px 0}#scene{overflow:hidden;border-radius:8px;position:relative}#scene:fullscreen canvas{height:100%;object-fit:contain}button:disabled{opacity:.5}
+*{box-sizing:border-box}body{margin:0;background:#141923;color:#f6f1de;font:14px system-ui}main{max-width:1600px;margin:auto;padding:14px}header,nav,.row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}header{margin-bottom:12px}h1{font:bold 25px monospace;letter-spacing:2px;margin:0 auto 0 0;color:#ffcc64}button,select{background:#293143;color:inherit;font:600 13px system-ui;padding:9px;border:1px solid #41495b;border-radius:6px;cursor:pointer}button:hover,.active{border-color:#ffce68;color:#ffce68}#play{background:#ffcd65;color:#141923;min-width:85px}article{display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:12px}canvas{display:block;width:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;aspect-ratio:16/10;background:#73784f}aside,.panel{background:#202736;padding:14px;border-radius:8px}nav{margin:8px 0}small,h3{color:#abb7c9;font: bold 12px monospace;letter-spacing:1px}h3{margin:14px 0 8px}h2{margin:5px 0;font-size:23px}#group{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}#group button{padding:6px 2px}#group i{display:block;width:18px;height:18px;border-radius:50%;margin:0 auto 4px;border:2px solid #ffffff61}.line{display:grid;grid-template-columns:100px auto 29px;align-items:center;gap:5px;margin:6px 0}.line span{text-align:right;font:13px monospace}progress{width:100%;height:10px;accent-color:#80d8bb}#traits progress{accent-color:#eab45b}#actions button{padding:7px}#log{font:14px/1.7 monospace;color:#d6dce5}b,#status{color:#ffce68}#status{min-height:38px}details{margin-top:12px;line-height:1.7;color:#c4ccda}summary{cursor:pointer}#stock{margin:0 auto 0 0;font: bold 14px monospace;color:#94dfbe}#help{color:#aab7ca;margin:10px 0}#scene{overflow:hidden;border-radius:8px;position:relative}#scene:fullscreen canvas{height:100%;object-fit:contain}button:disabled{opacity:.5}
 @media(max-width:950px){article{grid-template-columns:1fr}#group{grid-template-columns:repeat(6,1fr)}main{padding:6px}#stock{width:100%}h1{width:100%}}
 </style>
 <main><header><h1>RIVERFALL</h1><div id=stock></div><select id=seasonStart aria-label="Starting season (restarts game)" title="Starting season • changing restarts the game"><option value="273">Autumn start</option><option value="0">Winter start</option><option value="90">Spring start</option><option value="181">Summer start</option></select><select id=limit aria-label="Duration"><option value=1000>1,000 days</option><option value=2000>2,000 days</option></select><select id=speed aria-label="Speed"><option value=.25>15 min/s</option><option value=1>1 hr/s</option><option value=6>6 hr/s</option><option value=24>1 day/s</option><option value=480>20 days/s</option></select><button id=play>▶ Start</button><button id=reset>Restart</button></header>
 <article><div><div id=scene><canvas id=map width=1280 height=800></canvas></div><section id=resPanel hidden style="background:#1b2835;color:#ffdd8a;padding:9px;border-left:3px solid #ffce68"><div class=row><b id=resTitle></b><select id=level aria-label="Building floor"></select><select id=tenant aria-label="Resident"></select></div><small id=resInfo style="color:#c7dfdf"></small></section>
 <nav><button onclick="landmarkView(92,-94,42,.38)">Bridle Trails road</button><button id=rail>Rail yard</button><button id=stable>Police stables</button><button id=pier>Ferry</button><button id=minus>−</button><button id=plus>+</button><button id=follow>Follow</button><button id=home>Neighborhood</button><button id=region>Region</button><button onclick="visit(104)">Downtown</button><button onclick="visit(124)">Stadiums</button><button onclick="visit(144)">SoDo</button><button id=startBlock>Bridlewood</button><button onclick="visit(72)">Rose Hill</button><button onclick="visit(110,true)">SR 520</button><button onclick="visit(150,true)">I-90</button><select id=places aria-label="Visited locations"></select><button id=names>Labels</button><button onclick="angle-=.4">↶</button><button onclick="angle+=.4">↷</button><button id=wide>⛶</button></nav>
-<div class=row id=cityStats></div><div class=panel style="margin-top:10px"><div class=row><small>CAMP RADIO</small><button id=radio>Radio</button><select id=station aria-label="Destination camp"></select><button id=walk>Walk</button><button id=car>Car</button><button id=horse>Horse</button><button id=boat>Boat</button><button id=arrival>View destination</button></div><p id=listen></p><div class=row><small>TWO-WAY RADIO</small><select id=band aria-label="Channel"></select><select id=contact aria-label="Contact" style="max-width:230px"></select><button id=hail>Call</button></div><div id=traffic style="background:#151e30;color:#f6e8c2;padding:9px;margin:6px 0;max-height:85px;overflow:auto;line-height:1.5"></div><small>Roll call reaches everyone available. Other channels change operators every 8 hours. Each household monitors all four.</small><div class=row><b id=dispatch></b><span id=campInfo></span><button id=campView>View camp</button></div><details><summary>Radio messages</summary><div id=bulletins></div></details></div><div id=help>Open Ferry → Open SR 520 landing → select the landing to sail. Ride from Bridlewood to a radio camp. In SoDo choose Climb silo for four hours of cover. Rain barrels restore energy every six hours. Region → click any block to visit • Scroll or pinch to zoom • Drag past a street edge to visit an adjacent sector • Right-drag to orbit • Select a person to follow • Space to pause</div>
+<div class=row id=cityStats></div><div class=panel style="margin-top:10px"><div class=row><small>CAMP RADIO</small><button id=radio>Radio</button><select id=station aria-label="Destination camp"></select><button id=walk>Walk</button><button id=car>Car</button><button id=horse>Horse</button><button id=boat>Boat</button><button id=arrival>View destination</button></div><p id=listen></p><div class=row><small>TWO-WAY RADIO</small><select id=band aria-label="Channel"></select><select id=contact aria-label="Contact" style="max-width:230px"></select><button id=hail>Call</button></div><div id=traffic style="background:#151e30;color:#f6e8c2;padding:9px;margin:6px 0;max-height:85px;overflow:auto;line-height:1.5"></div><small>Roll call reaches everyone available. Other channels change operators every 8 hours. Each household monitors all four.</small><div class=row><b id=dispatch></b><span id=campInfo></span><button id=campView>View camp</button></div><details><summary>Radio messages</summary><div id=bulletins></div></details></div><div id=help>Open Ferry → Open SR 520 landing → select the landing to sail. Ride from Bridlewood to a radio camp. In SoDo choose Climb silo for four hours of cover. Rain barrels restore energy every six hours. Region → click any block to visit • Scroll or pinch to zoom • Drag with one finger to explore • Hold near an edge while dragging to keep scrolling • Right-drag to orbit • Select a person to follow • Space to pause</div>
 <div class=panel><small>HOUSEHOLD JOURNAL</small><div id=log></div><details><summary id=crisisTitle>Household crises</summary><div id=history></div></details></div></div>
 <aside><div id=group></div><h2 id=who></h2><div id=status></div><div id=kills></div><div id=needs></div><h3>ATTRIBUTES</h3><div id=traits></div><h3>TRUST · OUT OF 10</h3><div id=bonds style="max-height:165px;overflow:auto"></div><small>Higher trust makes nearby survivors more willing to share meals and give first aid.</small><h3>LOCAL SITES</h3><div id=local></div><h3>GIVE AN ORDER</h3><div id=actions class=row></div><h3>HOUSEHOLD</h3><div class=row><button id=lights></button><button id=quiet></button></div><p id=alert></p><div id=info style="margin-top:10px;color:#b9c5d5"></div></aside></article>
 <details><summary>How to play and how the simulation works</summary>
@@ -1870,13 +1870,15 @@ function loopPlan(){
 }
 function rosePlan(){
  const r=randomStream(707+block);
- for(let j=-4;j<=4;j++)road(-140,4+j*30,140,4+j*30,j===1?10:5,j===1);
+ // Side streets feed the perimeter avenues instead of ending at a tile seam.
+ for(let j=-4;j<=4;j++)road(-100,4+j*30,100,4+j*30,j===1?10:5,j===1);
  for(let i=-3;i<=3;i++){
-  let x=20+i*40;road(x,-117,x,120,i===0?8:5,i===0);
+  let x=20+i*40;if(i<3)road(x,-116,x,124,i===0?8:5,i===0);
   for(let j=-3;j<3;j++){
    const y=4+j*30;
-   if(i===0||j===1)crossingLines(x,y,6);
+   if(i<3&&(i===0||j===1))crossingLines(x,y,6);
    if(j===1||j===0&&i===0)continue;
+   if(i===3)road(100,y,137,y,5);
    for(let k=0;k<3;k++){
     const a=x-32+k*12,b=100+i*13+j*7+k;
     for(let side of [0,1]){
@@ -1950,9 +1952,9 @@ function skyline(){
  if(sea)waterfront();
  for(let i=-5;i<=5;i++){
   let x=i*22+11;
-  if(Math.abs(x)===11){road(x,-110,x,-18,5.6);road(x,26,x,110,5.6)}
-  else if(!sea||x>-47)road(x,-110,x,110,5.6,i===1);
-  road(sea?-48:-120,i*22+4,114,i*22+4,5.3,i===0)
+  if(Math.abs(x)===11){road(x,-106,x,-18,5.6);road(x,26,x,114,5.6)}
+  else if(!sea||x>-47)road(x,-106,x,114,5.6,i===1);
+  road(sea?-33:-99,i*22+4,121,i*22+4,5.3,i===0)
  }
  for(let i=sea?-1:-4;i<=4;i++)for(let j=-4;j<=3;j++){
   let x=i*22,y=j*22-7,k=100+i*12+j;
@@ -2191,9 +2193,14 @@ function connectors(){
   if(block===93){link(left,42,-84,42);link(-84,4,join,4)}else link(left,4,join,4);
   if(block===91){link(55,4,84,4);link(84,42,right,42)}else link(core?25:55,4,right,4);
   if(core)link(join,4,26,4);
+  if(core&&[104,84,57,133].includes(block)){
+   const lo=cityOf(block)===0?-33:-99;
+   link(lo,-106,121,-106);link(lo,114,121,114);
+   link(121,-106,121,114);
+  }
   if(grid){
-   for(let x=-100;x<=100;x+=40){link(x,-141,x,-115);link(x,115,x,141)}
-   link(-100,-115,100,-115);link(-100,115,100,115)
+   road(137,-86,137,64,4);
+   link(-141,4,-100,4);link(100,4,141,4)
   }
   const spine=grid?100:core&&block!==51?99:84;
   for(let side of [-1,1]){
@@ -2201,7 +2208,10 @@ function connectors(){
    if(west&&side<0||east&&side>0)x=side*70;
    if(core&&side<0&&cityOf(block)===0)x=join;
    link(x,-115,x,115);
-   for(let s of [-1,1])link(x,s*115,side*84,s*141);
+   for(let s of [-1,1]){
+    const start=grid?(s<0?116:124):115;
+    link(x,s*start,side*84,s*140)
+   }
    if(!core&&!grid){
     link(x,-10,side*44,-10);
     const rand=randomStream(9001+block*13+side);
@@ -2213,6 +2223,20 @@ function connectors(){
      fir(a-side*7,b+5,6+rand()*4)
     }
    }
+  }
+ }
+ // Continue residential frontage on both sides of neighborhood boundaries.
+ if(!core&&!grid)for(const side of [-1,1]){
+  if(west&&side<0||east&&side>0)continue;
+  const street=loop||block===91&&side===1||block===93&&side===-1?42:4;
+  const rand=randomStream(3157+block*13+side);
+  for(const sign of [-1,1])for(let i=0;i<3;i++){
+   const u=side*(99+i*15),v=street+sign*12;
+   if(rand()<.8){
+    strip(u,v,u,street+sign*2.6,2.3,'#b1a28d',.044);
+    lot(u,v,sign>0?Math.PI:0,block*31+9+i+sign*4);
+   }
+   fir(u+6,street+sign*7,5+rand()*3)
   }
  }
  if(show&&zoom<.85){
@@ -2239,7 +2263,8 @@ function landscape(){
    drawSector();connectors()
   })
  }
- for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if(i||j)tile(i,j);
+ for(let j=Math.ceil((cy-marginY-HALF)/280);j<=Math.floor((cy+marginY+HALF)/280);j++)
+  for(let i=Math.ceil((cx-marginX-HALF)/280);i<=Math.floor((cx+marginX+HALF)/280);i++)if(i||j)tile(i,j);
  tile(0,0);block=origin;settings=own;mosaic=false;
  terrainPixels=pixels.slice();terrainDepth=depth.slice();terrainTags=labels.slice();terrainKey=key
 }
@@ -2494,28 +2519,64 @@ function adjust(k,x,y){
 }
 $('minus').onclick=()=>adjust(.75);$('plus').onclick=()=>adjust(1.4);
 cv.onwheel=e=>{e.preventDefault();adjust(Math.exp(-clamp(e.deltaY,-150,150)*.0025),...coords(e))};
-let pointers=new Map(),dragged=false,origin;
+let pointers=new Map(),dragged=false,origin,edgeDX=0,edgeDY=0;
 cv.oncontextmenu=e=>e.preventDefault();
-cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e);dragged=pointers.size>1;origin=e};
-function span(){let [a,b]=pointers.values();return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)||1}
-cv.onpointermove=e=>{
- if(zoom<.105)hover=mapTarget(...coords(e));
- let last=pointers.get(e.pointerId);if(!last)return;
- if(pointers.size===2){let old=span();pointers.set(e.pointerId,e);let [a,b]=[...pointers.values()].map(coords);adjust(span()/old,(a[0]+b[0])/2,(a[1]+b[1])/2);return}
- let dx=e.clientX-last.clientX,dy=e.clientY-last.clientY;
- if(Math.hypot(e.clientX-origin.clientX,e.clientY-origin.clientY)>4)dragged=true;
- if(dragged&&zoom<.105){
-  let f=W/cv.getBoundingClientRect().width/scaleMap;
-  mapX=clamp(mapX-dx*f,640/scaleMap,1280-640/scaleMap);mapY=clamp(mapY-dy*f,400/scaleMap,800-400/scaleMap)
+function dragMap(dx,dy){
+ if(zoom<.105){
+  mapX=clamp(mapX-dx/scaleMap,640/scaleMap,1280-640/scaleMap);
+  mapY=clamp(mapY-dy/scaleMap,400/scaleMap,800-400/scaleMap);
+  return
  }
- if(dragged&&zoom>=.105){
- if(e.buttons===2||e.shiftKey){angle+=dx*.009;pitch=clamp(pitch+dy*.006,.32,1.32)}
- else{let f=W/cv.getBoundingClientRect().width/K;pan(-(dx*C+dy*S/U)*f,-(-dx*S+dy*C/U)*f)}
- }pointers.set(e.pointerId,e)
+ const c=Math.cos(angle),s=Math.sin(angle),v=dy/Math.sin(pitch);
+ pan(-(dx*c+v*s)/(43*zoom),(dx*s-v*c)/(43*zoom))
+}
+function clearEdge(){edgeDX=edgeDY=0}
+function edgeScroll(dt){
+ if(pointers.size===1&&dragged&&(edgeDX||edgeDY))dragMap(edgeDX*dt*720,edgeDY*dt*720)
+}
+cv.onpointerdown=e=>{
+ if(e.cancelable)e.preventDefault();
+ clearEdge();cv.setPointerCapture?.(e.pointerId);
+ pointers.set(e.pointerId,e);dragged=pointers.size>1;origin=e;
 };
-cv.onpointercancel=e=>pointers.delete(e.pointerId);
+function pair(){
+ const [a,b]=[...pointers.values()].map(coords);
+ return [(a[0]+b[0])/2,(a[1]+b[1])/2,Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1]))]
+}
+function slide(e){
+ const last=pointers.get(e.pointerId);if(!last)return;
+ if(pointers.size>1){
+  const [x,y,d]=pair();pointers.set(e.pointerId,e);
+  const [u,v,l]=pair();clearEdge();
+  if(zoom>=.105)tracking=false;
+  dragMap(u-x,v-y);
+  if(Math.abs(l-d)>.05)adjust(l/d,u,v);
+  return
+ }
+ if(!dragged&&Math.hypot(e.clientX-origin.clientX,e.clientY-origin.clientY)<5)return;
+ dragged=true;
+ const [x,y]=coords(e),[a,b]=coords(last);
+ pointers.set(e.pointerId,e);
+ if(zoom>=.105&&e.pointerType!=='touch'&&(e.buttons===2||e.button===2||e.shiftKey)){
+  clearEdge();angle+=(e.clientX-last.clientX)*.009;pitch=clamp(pitch+(e.clientY-last.clientY)*.006,.32,1.32);return
+ }
+ dragMap(x-a,y-b);
+ const edge=(v,max)=>clamp((v-max+64)/64,0,1)-clamp((64-v)/64,0,1);
+ edgeDX=edge(x,W);edgeDY=edge(y,H)
+}
+cv.onpointermove=e=>{
+ if(zoom<.105&&!pointers.size)hover=mapTarget(...coords(e));
+ slide(e)
+};
+function release(e){
+ clearEdge();pointers.delete(e.pointerId);
+ if(pointers.size===1){origin=pointers.values().next().value;dragged=true}
+}
+cv.onpointercancel=cv.onlostpointercapture=release;
 cv.onpointerup=e=>{
- pointers.delete(e.pointerId);if(dragged)return;
+ if(!pointers.has(e.pointerId))return;
+ if(pointers.size===1)slide(e);
+ release(e);if(dragged)return;
  let [x,y]=coords(e),nearest=60,i=-1;
  if(zoom<.105){openPoint(x,y);return}
  for(let [[u,v],id] of spots){let n=Math.hypot(x-u,y-v);if(n<nearest){nearest=n;i=id}}
@@ -2538,21 +2599,25 @@ cv.onpointerup=e=>{
  }
 };
 let last=performance.now(),prev=-1,viewKey;
-// Move through the same adjacency graph used by regional spread.
+// Camera coordinates are continuous across the whole 20 by 10 region.
+// Roads, ferries and bridge restrictions only constrain the simulation.
 function extent(){return HALF}
-function travel(dx,dy){
- const next=block+dx+20*dy;
- if(!neighbors[block].includes(next))return false;
- const camera=[cx-280*dx,cy-280*dy,zoom,angle,pitch];
- visit(next);[cx,cy,zoom,angle,pitch]=camera;tracking=false;return true
-}
 function pan(dx,dy){
- tracking=false;cx+=dx;cy+=dy;
- for(let i=0;i<5&&Math.abs(cx)>HALF;i++)if(!travel(Math.sign(cx),0)){cx=Math.sign(cx)*HALF;break}
- for(let i=0;i<5&&Math.abs(cy)>HALF;i++)if(!travel(0,Math.sign(cy))){cy=Math.sign(cy)*HALF;break}
+ tracking=false;
+ const size=2*HALF;
+ const x=clamp((block%20)*size+cx+HALF+dx,0,20*size);
+ const y=clamp(Math.floor(block/20)*size+cy+HALF+dy,0,10*size);
+ const col=Math.min(19,Math.floor(x/size)),row=Math.min(9,Math.floor(y/size));
+ const id=row*20+col;
+ if(id!==block){
+  saveTown();
+  if(towns.has(id))loadTown(id);else{block=id;createTown([]);saveTown()}
+  hover=-1;viewKey=null;terrainKey='';spots=[];lots=[];roster();update()
+ }
+ cx=x-col*size-HALF;cy=y-row*size-HALF
 }
 function frame(now){
- let dt=Math.min(.25,(now-last)/1000);last=now;
+ let dt=Math.min(.25,(now-last)/1000);last=now;edgeScroll(dt);
  if(run){tickTime+=dt;acc+=dt*+$('speed').value;let deadline=performance.now()+18;while(acc>=.25&&!end){tick();acc-=.25;if(performance.now()>deadline){acc%=.25;break}}}
  if(prev!==t){prev=t;update()}
  let key=[settings.radio,settings.cars,mapX,mapY,scaleMap,season,temp,frozen,block,hover,zoom,cx,cy,angle,pitch,tracking,sel,show,run,t,end,people[sel].job].join(',');
