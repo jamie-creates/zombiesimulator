@@ -12,7 +12,7 @@
 <details><summary>How to play and how the simulation works</summary>
 An adult can build a camp in three hours. Households also start building automatically during danger. Camp rest boosts energy. Kirkland Marina starts with a camp. Radio lists camps that are broadcasting. Choose a resident and a destination, then walk or drive to relocate permanently. In a crisis, adults without a camp can follow a broadcast autonomously if another adult can stay behind. A car uses 1 fuel and moves to the destination. Trips follow sector links on the map and are safe in transit. Children can walk but cannot drive. Bitten residents cannot relocate. The Guard mobilizes when any sector reaches 12% infected, or a household faces five infected or two active bites. Six hours later it opens a stadium camp and bridge relief stations, and resupplies camps daily.<br>Changing the starting season restarts the game. Seasons follow a 365-day year. The region shares one temperature. Below 0°C (32°F), infected freeze, regional spread stops and no new infected arrive. Exactly at freezing they keep their current state. Above freezing they thaw. Existing bites still progress and anyone who turns in the cold freezes immediately. The 200 sectors form a stylized map. City totals and average land densities use the 2020 US Census (QuickFacts). Sector boundaries, housing, local weights, routes and outbreak behavior are fictional. The two modeled crossings link Seattle and the Eastside via SR 520 and I-90. City buttons show remaining residents and open a central sector. Visit any of 200 blocks. Each household is generated on first visit and keeps acting while you are away. Select an earlier stop in the location menu. Gold marks the current block, teal marks previous visits, red marks infection. Children can eat, rest, seek treatment or shelter. Adults have civilian occupations and independent skills. Everyone acts independently. Orders override the current task once, then routines resume. Select Auto to cancel. Supplies are shared and used when a task finishes. Orders need simulation time to take effect. Starting a new run or changing duration rolls new names and seven skills per person (30–100). Occupations are randomized. The strongest skill is shown separately.<br>
 Scavenge at the market for ingredients and fuel. Cook turns 2 ingredients into 2–5 meals. Drive sends the vehicle on a supply run for 1 fuel. Better drivers return sooner with more ingredients. Rest restores energy. Eat uses one meal. Tend heals one person. Shelter keeps someone home for six hours.<br>
-Food shortages, widespread hunger or untreated emergencies raise household stress. At 45% or higher, an adult may make a desperate decision every six hours. Lower nerve raises the odds. Adults may panic, leave, fight over supplies or raid a visited household within three blocks. Severe fights can be fatal. Departures count as alive but leave play. Check Crisis history for details.<br>Raid searches the local shop. Each has three caches per run. Available adults choose supply runs in random order. Clinics provide kits, groceries provide food, and gun shops add firearms to shared inventory only. Scavenge still uses the outdoor market. Hide sends a resident to a fenced yard for six safe hours after arrival. The trip there is exposed. Infected chase nearby people first. Otherwise they investigate the strongest nearby signal, then search the last known location for up to two hours. Shelter lamps and vehicle headlights attract them after dusk. Quiet mode softens footsteps, cooking and scavenging sounds but slows walking by 25%. It cannot silence a running engine, a bark or panic. Settings apply to the selected block.<br>Nerve helps avoid panic. Fitness improves recovery. Speed sets travel time. Stamina slows exhaustion. Weapon skill improves the chance of escaping a close encounter unharmed. Adults automatically fight nearby active zombies. A successful fight permanently removes that zombie. Children try to escape. Each bite starts a random four-to-six-hour countdown in 15-minute steps. Further bites cannot reset it. Contact with an active zombie always infects an exposed survivor. Adults can stop a zombie before contact. Medical kits heal injuries but cannot reverse infection. New zombies run for four hours, then slow down. A dog alerts people to nearby danger. The region models 1,054,300 residents in groups, with individually simulated households in visited blocks. The regional outbreak influences local arrivals. Zoom out to see new outbreaks in red. The population count includes living bitten people. Restart resets all progress.</details>
+Food shortages, widespread hunger or untreated emergencies raise household stress. At 45% or higher, an adult may make a desperate decision every six hours. Lower nerve raises the odds. Adults may panic, leave, fight over supplies or raid a visited household within three blocks. Severe fights can be fatal. Departures count as alive but leave play. Check Crisis history for details.<br>Raid searches the local shop. Each has three caches per run. Available adults choose supply runs in random order. Clinics provide kits, groceries provide food, and gun shops add firearms to shared inventory only. Scavenge still uses the outdoor market. Hide sends a resident to a fenced yard for six safe hours after arrival. The trip there is exposed. After a chase, survivors wait behind closed doors for at least one game hour. They check the windows every 15 minutes and stay until the entrance looks clear. Amber frames mean danger and green means clear. Infected chase nearby people first. Otherwise they investigate the strongest nearby signal, then search the last known location for up to two hours. Shelter lamps and vehicle headlights attract them after dusk. Quiet mode softens footsteps, cooking and scavenging sounds but slows walking by 25%. It cannot silence a running engine, a bark or panic. Settings apply to the selected block.<br>Nerve helps avoid panic. Fitness improves recovery. Speed sets travel time. Stamina slows exhaustion. Weapon skill improves the chance of escaping a close encounter unharmed. Adults automatically fight nearby active zombies. A successful fight permanently removes that zombie. Children try to escape. Each bite starts a random four-to-six-hour countdown in 15-minute steps. Further bites cannot reset it. Contact with an active zombie always infects an exposed survivor. Adults can stop a zombie before contact. Medical kits heal injuries but cannot reverse infection. New zombies run for four hours, then slow down. A dog alerts people to nearby danger. The region models 1,054,300 residents in groups, with individually simulated households in visited blocks. The regional outbreak influences local arrivals. Zoom out to see new outbreaks in red. The population count includes living bitten people. Restart resets all progress.</details>
 </main><script>
 const $=id=>document.getElementById(id),cv=$('map'),c=cv.getContext('2d'),colors=['#cd593d','#4586a7','#e7ad36','#498375','#8863a3','#d87c55'],attrs=['Nerve','Fitness','Speed','Stamina','Weapon skill','Driving','Cooking'];
 const namePool='Mara Owen Jules Imani Theo Nina Kai Alex Devon Rowan Remy Sam Quinn Leon Maya Felix Tess Iris Eli Noah Luna Drew Mina Ezra Leo Jade Cleo Juno Finn Aria Hugo Rosa Cole June Luca Sage Zuri Ash Max Dani Noel Wren'.split(' ');
@@ -369,6 +369,16 @@ function move(p,x,y,v){
  p.x+=(next.x-p.x)*k;p.y+=(next.y-p.y)*k
 }
 function drawDoor(r){
+ if(insideView(r.x,r.y-r.out*r.d/2,2*r.w,r.d)){
+  const watching=people.some(p=>!p.gone&&p.shelteredUntil&&indoors(p,r));
+  const tint=watching?(windowThreats(r).length?'#f68b58':'#7ee3c3'):'#7896a4';
+  for(const w of panes(r)){
+   box(w.x,w.y,.12,1.85,.1,.48,'#9f805f');
+   box(w.x,w.y,.6,1.95,.15,.08,tint);
+   for(const dx of [-.87,.87])box(w.x+dx,w.y,.67,.07,.07,1.08,tint);
+   box(w.x,w.y,1.75,1.82,.07,.07,tint)
+  }
+ }
  const open=r.until>t;
  for(const side of [-1,1])box(r.x+side*.77,r.y,.03,.13,.23,2.4,'#e6c794');
  if(open)box(r.x-.7,r.y+r.out*.7,.03,.12,1.4,2.32,'#825434');
@@ -440,7 +450,7 @@ function radioStations(){
  return [...campIDs].filter(i=>i!==block&&towns.get(i).settings.radio).sort((a,b)=>route(block,a).length-route(block,b).length)
 }
 function depart(p,to,car){
- if(end||!settings.radio||!p||p.gone||p.escaping||p.bite||p===bus||!campIDs.has(to)||block===to||!towns.get(to).settings.radio||spaces(to)<=0)return;
+ if(end||!settings.radio||!p||p.gone||p.escaping||p.shelteredUntil||p.bite||p===bus||!campIDs.has(to)||block===to||!towns.get(to).settings.radio||spaces(to)<=0)return;
  if(car&&(p.child||fuel<1||bus||!settings.cars))return;
  const path=route(block,to);if(path.length<2)return;
  if(car){fuel--;settings.cars--}
@@ -541,7 +551,7 @@ function radioUI(){
  $('campInfo').textContent=settings.camp?settings.camp+' camp • '+spaces(block)+' spaces • '+settings.cars+' vehicles':people.some(o=>o.job==='Build camp')?'Camp under construction':'No camp here • '+settings.cars+' vehicles';
  $('campView').disabled=!settings.camp;
  const id=radioChoice,path=id===null?[]:route(block,id),trip=journeys.find(j=>j.p===p);
- const locked=end||id===null||p.escaping||p.gone||p.bite||p===bus||spaces(id)<=0;
+ const locked=end||id===null||p.escaping||p.shelteredUntil||p.gone||p.bite||p===bus||spaces(id)<=0;
  $('walk').disabled=locked;$('car').disabled=locked||p.child||!!bus||!fuel||!settings.cars;
  $('walk').textContent=path.length?'Walk '+travelTime(path,p,false)+' h':'Walk';
  $('car').textContent=path.length?'Car '+travelTime(path,p,true)+' h':'Car';
@@ -688,7 +698,7 @@ function record(h,msg){
 function crisis(group){
  const stress=pressure(group);
  if(stress<.45||settings.cooldown>t)return;
- const adults=group.filter(p=>!p.child&&p!==bus&&!hidden(p));
+ const adults=group.filter(p=>!p.shelteredUntil&&!p.escaping&&!p.child&&p!==bus&&!hidden(p));
  if(!adults.length)return;
  const p=pick(adults);
  if(rng()>=risk(p,stress))return;
@@ -772,6 +782,45 @@ function touches(a,b){
  return Math.hypot(x+dx*u-b.x,y+dy*u-b.y)<=contactDistance
 }
 // A sighting starts a trip. Losing sight of the threat does not cancel it.
+// Sight starts just outside a pane. Movement and contact still use solid walls.
+function panes(r){
+ return (r.out===1?[-6,-3,3,6]:[-2,2]).map(dx=>({x:r.x+dx,y:r.y+r.out*.02}))
+}
+function windowThreats(r){
+ if(frozen)return [];
+ const range=9-4*darkness(),windows=panes(r);
+ return infected.filter(z=>!indoors(z,r)&&(
+  dist(z,r)<2.5||windows.some(w=>{
+   const forward=(z.y-w.y)*r.out;
+   return forward>=0&&Math.abs(z.x-w.x)<=1.2+forward*1.5&&dist(z,w)<=range&&clearLine(w,z)
+  })
+ ))
+}
+function watchShelter(p){
+ if(!p.shelteredUntil)return false;
+ const r=buildings().find(room=>indoors(p,room));
+ if(!r||(!frozen&&infected.some(z=>indoors(z,r)))){
+  p.shelteredUntil=0;p.escaping=true;
+  return flee(p)
+ }
+ r.until=t;
+ const seen=windowThreats(r),mins=Math.max(0,Math.ceil((p.shelteredUntil-t)*60));
+ if(!mins&&!seen.length){
+  p.shelteredUntil=0;p.state='All clear';
+  note(p.name+' checked the windows. The entrance is clear.');
+  return false
+ }
+ const windows=panes(r),w=windows[p.i%windows.length];
+ const post={x:w.x,y:r.y-r.out*(.62+.44*(Math.floor(p.i/windows.length)%3))};
+ move(p,post.x,post.y,1.6);
+ p.facing=r.out*Math.PI/2;
+ p.state=(dist(p,post)>.1?'Walking to window':'Window watch')+
+  (mins?' · '+mins+' min left':' · Staying inside')+
+  (seen.length?' · '+seen.length+' infected outside':' · Clear');
+ if(p.full<32&&meals){meals--;p.full=100}
+ p.energy=Math.min(100,p.energy+2);
+ return true
+}
 function flee(p){
  if(p===bus||p.gone)return false;
  const rooms=buildings(),room=rooms.find(r=>indoors(p,r));
@@ -785,7 +834,7 @@ function flee(p){
   r.until=t;
   p.escaping=false;p.destination=null;p.panic=0;
   p.state='Behind closed doors';
-  p.shelteredUntil=t+1;
+  p.facing=r.out*Math.PI/2;p.shelteredUntil=t+1;
   note(p.name+' took cover in the '+(r===rooms[0]?'house':site().toLowerCase())+' and shut the door.');
  }
  if(room&&!occupied(room)){secure(room);return true}
@@ -833,7 +882,7 @@ function localTick(){
  if(t%6===0){
   // An adult may seek a broadcast shelter when local conditions collapse.
   if(settings.radio&&!settings.camp&&live.length>1&&(pressure(live)>=.65||(!frozen&&infected.length>=5))){
-   const adults=live.filter(o=>!o.escaping&&!o.child&&!o.bite&&o!==bus);
+   const adults=live.filter(o=>!o.escaping&&!o.shelteredUntil&&!o.child&&!o.bite&&o!==bus);
    const safe=radioStations().find(id=>spaces(id)>0&&towns.get(id).infected.length<4);
    if(adults.length>1&&safe!=null){
     const traveler=pick(adults);
@@ -866,6 +915,7 @@ function localTick(){
  if(p.hp<=0){turn(p,'Lost');continue}
 
  if(p===bus){p.work+=.25;if(p.work>=7-drive*.045)finish(p);continue}
+ if(watchShelter(p))continue;
  let a=null,best=3;
  if(!frozen)for(let o of infected)if(dist(p,o)<best&&clearLine(p,o)){best=dist(p,o);a=o}
  if(a&&!hidden(p)&&t>=p.immune){
@@ -875,16 +925,6 @@ function localTick(){
  }else if(rng()>nerve/100+(dog.species==="Dog"&&dist(dog,p)<2?.18:0)){p.panic=t+.75}
  }
  if(flee(p))continue;
- if(p.shelteredUntil){
-  const room=buildings().find(r=>indoors(p,r));
-  if(room&&!frozen&&infected.some(z=>indoors(z,room))){p.escaping=true;flee(p);continue}
-  if(room&&(t<p.shelteredUntil||(!frozen&&infected.some(z=>dist(z,room)<3)))){
-   room.until=t;p.state='Behind closed doors';
-   if(p.full<32&&meals){meals--;p.full=100}
-   p.energy=Math.min(100,p.energy+2);continue
-  }
-  p.shelteredUntil=0
- }
  if(t<p.panic){
   p.state='Panicking';
   if(a)move(p,clamp(2*p.x-a.x,-20,20),clamp(2*p.y-a.y,-10,12),.62);
@@ -918,6 +958,8 @@ function localTick(){
  p.state=j==='Shelter'?'Watching the street':j;p.work+=.25;
  if(p.work>=jobs[j][2])finish(p)
  }
+ // Close the door again if another survivor crossed during this tick.
+ for(const r of buildings())if(live.some(p=>!p.gone&&p.shelteredUntil&&indoors(p,r)))r.until=t;
  if(!frozen)for(let p of live){
   if(p.gone||p===bus||hidden(p)||p.bite)continue;
   if(infected.some(a=>touches(p,a)))bitten(p)
@@ -960,7 +1002,7 @@ function update(){
  }).join('');
  $('log').innerHTML=events.join('<br>');$('play').textContent=end?'Replay':run?'Ⅱ Pause':t?'▶ Resume':'▶ Start';
  [...$('group').children].forEach((b,i)=>{b.className=i===sel?'active':'';b.style.opacity=people[i].gone?.5:1});
- for(let b of $('actions').children)b.disabled=p.gone||end||p===bus||!allowed(p,b.textContent);
+ for(let b of $('actions').children)b.disabled=p.gone||p.shelteredUntil||p.escaping||end||p===bus||!allowed(p,b.textContent);
  $('info').textContent=p.gone?'Select another survivor or watch the region.':p===bus?'Vehicle away on supply run.':'Best skill • '+attrs[p.skill.indexOf(Math.max(...p.skill))]+(dog.species&&dog.owner===sel?' · '+dog.name+' ('+dog.species+')':'')
 }
 for(let j of ['Auto',...Object.keys(jobs)]){let b=document.createElement('button');b.textContent=j;b.onclick=()=>{let p=people[sel];order(p,j==='Auto'?'':j);note(p.name+' • '+j+' selected.');update()};$('actions').append(b)}
@@ -1029,7 +1071,7 @@ function drawPerson(p,undead=false,base=0){
  let running=p.state==='Running away';
  let walking=running|| (undead?!frozen:p.state.startsWith('Walking')||p.panic>t),sit=p.state==='Rest'||base>0;
  let phase=walking?Math.sin(tickTime*(running?14:9)+i)*(running?.43:.29):0;
- let dir=undead?0:running?p.facing:Math.atan2((p.ty??y+1)-y,(p.tx??x)-x),a=Math.cos(dir),b=Math.sin(dir);
+ let dir=undead?0:(running||p.shelteredUntil)?p.facing:Math.atan2((p.ty??y+1)-y,(p.tx??x)-x),a=Math.cos(dir),b=Math.sin(dir);
  function pt(u,v,z){return [x+a*u-b*v,y+b*u+a*v,z+base]}
  let hip=sit?.55:.87;
  box(x+.18,y-.12,base+.025,.64,.39,0,'#655e50');
@@ -1047,7 +1089,7 @@ function drawPerson(p,undead=false,base=0){
  for(let j of [-1,1]){let eye=pt((undead?.14:0)+.178,j*.077,hip+.78);box(...eye,.034,.034,.03,undead?'#ff4630':'#30231c')}
  if(!undead){
  spots.push([project(x,y,base+hip+.25),p.resident?p:p.i]);
- if((show&&zoom>.36)||sel===p.i||p.bite)tag(x,y,base+hip+1.28,((p.i===sel||p===profile)?'◆ ':'')+p.name.toUpperCase()+(p.bite?' • BITTEN '+remaining(p):''),p.bite?'#ff8071':(p.i===sel||p===profile)?'#ffda72':'#ffffff',(p.i===sel||p===profile)?3:2)
+ if((show&&zoom>.36)||sel===p.i||p.bite)tag(x,y,base+hip+1.28,((p.i===sel||p===profile)?'◆ ':'')+p.name.toUpperCase()+(p.shelteredUntil?' · '+(p.shelteredUntil>t?Math.ceil((p.shelteredUntil-t)*60)+'m':'WATCH'):'')+(p.bite?' • BITTEN '+remaining(p):''),p.bite?'#ff8071':(p.i===sel||p===profile)?'#ffda72':'#ffffff',(p.i===sel||p===profile)?3:2)
  }else if(frozen){if(show)tag(x,y,2.2,(p.owner?p.owner.name+' • ':'')+'FROZEN · '+p.hp+' HP','#a4edff',1)}
  else if((show&&zoom>.36)||p.owner||p.age<4)tag(x,y,2.2,(p.owner?p.owner.name+' • TURNED':p.age<4?'RUNNER':'INFECTED')+(show&&p.reason?' • '+p.reason:'')+' · '+p.hp+'/'+p.maxHp+' HP','#ff856e',1)
 }
@@ -1714,7 +1756,7 @@ function neighborsView(){
    p.state=p.turned?(frozen?'Frozen':'Infected'):night?'Rest':moving?'Walking indoors':p.child?'Playing':clockHour<10?'Having breakfast':'At home';
    p.age=p.turned?t-p.bite:0;
   });
-  const threats=row.filter(p=>p.turned&&!frozen);
+  const threats=row.filter(p=>p.turned&&!p.exit?.secured&&!frozen);
   for(const p of row){
    const z=threats.filter(q=>dist(p,q)<7-3*darkness()).sort((a,b)=>dist(p,a)-dist(p,b))[0];
    // Neighboring floors use a short evacuation to a separate stairwell.
@@ -1728,7 +1770,13 @@ function neighborsView(){
     p.x=e.x+(x-e.x)*ratio;p.y=e.y+(y-e.y)*ratio;
     p.state=ratio<1?'Running away':'Behind closed doors';
     if(ratio>=1){
-     e.secured=true;if(p.turned)p.state='Infected behind closed doors';
+     e.secured=true;
+     const until=e.start+Math.max(.5,Math.hypot(x-e.x,y-e.y))/(3+p.skill[2]/40)+1;
+     const seen=threats.some(q=>Math.hypot(x-q.x,y-q.y)<9-4*darkness());
+     if(!p.turned&&t>=until&&!seen){p.exit=null;p.state='All clear';human(p);continue}
+     p.state='Window watch · '+(t<until?Math.ceil((until-t)*60)+' min left':'Staying inside')+(seen?' · Infected outside':' · Clear');
+     box(x,y,1.28,.21,.82,.62,seen?'#f68b58':'#7ee3c3');
+     if(p.turned)p.state='Infected behind closed doors';
      box(x,y,.1,.18,1.45,2.15,'#714434');
      if(show)tag(x,y,2.45,'CLOSED · '+p.name,'#a8efd5',2);
      continue
