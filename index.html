@@ -12,7 +12,7 @@
 <details><summary>How to play and how the simulation works</summary>
 An adult can build a camp in three hours. Households also start building automatically during danger. Camp rest boosts energy. Kirkland Marina starts with a camp. Radio lists camps that are broadcasting. Choose a resident and a destination, then walk or drive to relocate permanently. In a crisis, adults without a camp can follow a broadcast autonomously if another adult can stay behind. A car uses 1 fuel and moves to the destination. Trips follow sector links on the map and are safe in transit. Children can walk but cannot drive. Bitten residents cannot relocate. The Guard mobilizes when any sector reaches 12% infected, or a household faces five infected or two active bites. Six hours later it opens a stadium camp and bridge relief stations, and resupplies camps daily.<br>Changing the starting season restarts the game. Seasons follow a 365-day year. The region shares one temperature. Below 0°C (32°F), infected freeze, regional spread stops and no new infected arrive. Exactly at freezing they keep their current state. Above freezing they thaw. Existing bites still progress and anyone who turns in the cold freezes immediately. The 200 sectors form a stylized map. City totals and average land densities use the 2020 US Census (QuickFacts). Sector boundaries, housing, local weights, routes and outbreak behavior are fictional. The two modeled crossings link Seattle and the Eastside via SR 520 and I-90. City buttons show remaining residents and open a central sector. Visit any of 200 blocks. Each household is generated on first visit and keeps acting while you are away. Select an earlier stop in the location menu. Gold marks the current block, teal marks previous visits, red marks infection. Children can eat, rest, seek treatment or shelter. Adults have civilian occupations and independent skills. Everyone acts independently. Orders override the current task once, then routines resume. Select Auto to cancel. Supplies are shared and used when a task finishes. Orders need simulation time to take effect. Starting a new run or changing duration rolls new names and seven skills per person (30–100). Occupations are randomized. The strongest skill is shown separately.<br>
 Scavenge at the market for ingredients and fuel. Cook turns 2 ingredients into 2–5 meals. Drive sends the vehicle on a supply run for 1 fuel. Better drivers return sooner with more ingredients. Rest restores energy. Eat uses one meal. Tend heals one person. Shelter keeps someone home for six hours.<br>
-Food shortages, widespread hunger or untreated emergencies raise household stress. At 45% or higher, an adult may make a desperate decision every six hours. Lower nerve raises the odds. Adults may panic, leave, fight over supplies or raid a visited household within three blocks. Severe fights can be fatal. Departures count as alive but leave play. Check Crisis history for details.<br>Raid searches the local shop. Each has three caches per run. Available adults choose supply runs in random order. Clinics provide kits, groceries provide food, and gun shops add firearms to shared inventory only. Scavenge still uses the outdoor market. Hide sends a resident to a fenced yard for six safe hours after arrival. The trip there is exposed. After a chase, survivors wait behind closed doors for at least one game hour. They check the windows every 15 minutes and stay until the entrance looks clear. Amber frames mean danger and green means clear. Infected chase nearby people first. Otherwise they investigate the strongest nearby signal, then search the last known location for up to two hours. Shelter lamps and vehicle headlights attract them after dusk. Quiet mode softens footsteps, cooking and scavenging sounds but slows walking by 25%. It cannot silence a running engine, a bark or panic. Settings apply to the selected block.<br>Nerve helps avoid panic. Fitness improves recovery. Speed sets travel time. Stamina slows exhaustion. Weapon skill improves the chance of escaping a close encounter unharmed. Adults automatically fight nearby active zombies. A successful fight permanently removes that zombie. Children try to escape. Each bite starts a random four-to-six-hour countdown in 15-minute steps. Further bites cannot reset it. Contact with an active zombie always infects an exposed survivor. Adults can stop a zombie before contact. Medical kits heal injuries but cannot reverse infection. New zombies run for four hours, then slow down. A dog alerts people to nearby danger. The region models 1,054,300 residents in groups, with individually simulated households in visited blocks. The regional outbreak influences local arrivals. Zoom out to see new outbreaks in red. The population count includes living bitten people. Restart resets all progress.</details>
+Food shortages, widespread hunger or untreated emergencies raise household stress. At 45% or higher, an adult may make a desperate decision every six hours. Lower nerve raises the odds. Adults may panic, leave, fight over supplies or raid a visited household within three blocks. Severe fights can be fatal. Departures count as alive but leave play. Check Crisis history for details.<br>Raid searches the local shop. Each has three caches per run. Available adults choose supply runs in random order. Clinics provide kits, groceries provide food, and gun shops add firearms to shared inventory only. Scavenge still uses the outdoor market. Hide sends a resident to a fenced yard for six safe hours after arrival. The trip there is exposed. After a chase, survivors wait behind closed doors for at least one game hour. They check the windows every 15 minutes and stay until the entrance looks clear. Three or more active infected at the same closed door for 30 uninterrupted minutes break it permanently. Survivors seek another shelter. Amber frames mean danger and green means clear. Infected chase nearby people first. Otherwise they investigate the strongest nearby signal, then search the last known location for up to two hours. Shelter lamps and vehicle headlights attract them after dusk. Quiet mode softens footsteps, cooking and scavenging sounds but slows walking by 25%. It cannot silence a running engine, a bark or panic. Settings apply to the selected block.<br>Nerve helps avoid panic. Fitness improves recovery. Speed sets travel time. Stamina slows exhaustion. Weapon skill improves the chance of escaping a close encounter unharmed. Adults automatically fight nearby active zombies. A successful fight permanently removes that zombie. Children try to escape. Each bite starts a random four-to-six-hour countdown in 15-minute steps. Further bites cannot reset it. Contact with an active zombie always infects an exposed survivor. Adults can stop a zombie before contact. Medical kits heal injuries but cannot reverse infection. New zombies run for four hours, then slow down. A dog alerts people to nearby danger. The region models 1,054,300 residents in groups, with individually simulated households in visited blocks. The regional outbreak influences local arrivals. Zoom out to see new outbreaks in red. The population count includes living bitten people. Restart resets all progress.</details>
 </main><script>
 const $=id=>document.getElementById(id),cv=$('map'),c=cv.getContext('2d'),colors=['#cd593d','#4586a7','#e7ad36','#498375','#8863a3','#d87c55'],attrs=['Nerve','Fitness','Speed','Stamina','Weapon skill','Driving','Cooking'];
 const namePool='Mara Owen Jules Imani Theo Nina Kai Alex Devon Rowan Remy Sam Quinn Leon Maya Felix Tess Iris Eli Noah Luna Drew Mina Ezra Leo Jade Cleo Juno Finn Aria Hugo Rosa Cole June Luca Sage Zuri Ash Max Dani Noel Wren'.split(' ');
@@ -360,13 +360,43 @@ function move(p,x,y,v){
   const r=from||to,side=from?-r.out:r.out;
   goal={x:r.x,y:r.y+side*.25};
   if(dist(p,goal)<.32){
-   if(people.includes(p)&&!p.gone)r.until=t+.5;
+   if(!r.broken&&people.includes(p)&&!p.gone){r.until=t+.5;r.since=null}
    if(r.until>t)goal.y=r.y-side*.25;
    else if(!people.includes(p))p.reason='DOOR'
   }
  }
  const next=waypoint(p,goal),k=Math.min(1,v/(dist(p,next)||1));
  p.x+=(next.x-p.x)*k;p.y+=(next.y-p.y)*k
+}
+function atDoor(z,r){
+ const depth=(z.y-r.y)*r.out;
+ return depth>=0&&depth<=1.25&&Math.abs(z.x-r.x)<=1.1
+}
+function doorPressure(){
+ for(const r of buildings()){
+  if(r.broken)continue;
+  const crowd=frozen||r.until>t?[]:infected.filter(z=>atDoor(z,r));
+  r.crowd=crowd.length;
+  if(r.crowd<3){r.since=null;continue}
+  if(r.since==null){
+   r.since=t;
+   note(r.crowd+' infected pounding on the '+(r.out===1?'house':'shop')+' door!')
+  }
+  if(t-r.since<.5)continue;
+  r.broken=true;r.until=Infinity;r.since=null;
+  for(const z of crowd){
+   z.last={x:r.x,y:r.y-r.out*2,until:t+3};z.reason='BREACH'
+  }
+  for(const p of people)if(!p.gone&&p!==bus&&indoors(p,r)){
+   p.escaping=true;p.shelteredUntil=0;p.destination=null
+  }
+  note('The '+(r.out===1?'house':'shop')+' door broke open. Everyone inside is fleeing!')
+ }
+}
+function closeDoor(r){
+ if(r.broken)return;
+ if(r.until>t)r.since=null;
+ r.until=t
 }
 function drawDoor(r){
  if(insideView(r.x,r.y-r.out*r.d/2,2*r.w,r.d)){
@@ -381,12 +411,17 @@ function drawDoor(r){
  }
  const open=r.until>t;
  for(const side of [-1,1])box(r.x+side*.77,r.y,.03,.13,.23,2.4,'#e6c794');
- if(open)box(r.x-.7,r.y+r.out*.7,.03,.12,1.4,2.32,'#825434');
+ if(r.broken){
+  box(r.x+.85,r.y-r.out*.8,.09,1.25,1.9,.12,'#714434');
+  box(r.x-.67,r.y+r.out*.6,.1,.27,1.2,.14,'#996543')
+ }else if(open)box(r.x-.7,r.y+r.out*.7,.03,.12,1.4,2.32,'#825434');
  else{
   box(r.x,r.y,.03,1.4,.24,2.32,'#714434');
   box(r.x+.48,r.y+r.out*.16,1,.14,.12,.14,'#ffcf74')
  }
- if(show&&zoom>.65)tag(r.x,r.y,2.65,open?'OPEN':'CLOSED',open?'#8cf2be':'#ffe0ae')
+ if(r.broken){if(zoom>.32)tag(r.x,r.y,2.65,'DOOR BROKEN','#ff8368',5)}
+ else if(r.since!=null)tag(r.x,r.y,2.65,r.crowd+' INFECTED · BREACH IN '+Math.ceil((r.since+.5-t)*60)+'m','#ff945d',5);
+ else if(show&&zoom>.65)tag(r.x,r.y,2.65,open?'OPEN':'CLOSED',open?'#8cf2be':'#ffe0ae')
 }
 function turn(p,why){
  if(bus===p)bus=null;p.gone=true;p.state=why;p.job='';p.hp=0;
@@ -799,11 +834,11 @@ function windowThreats(r){
 function watchShelter(p){
  if(!p.shelteredUntil)return false;
  const r=buildings().find(room=>indoors(p,room));
- if(!r||(!frozen&&infected.some(z=>indoors(z,r)))){
+ if(!r||r.broken||(!frozen&&infected.some(z=>indoors(z,r)))){
   p.shelteredUntil=0;p.escaping=true;
   return flee(p)
  }
- r.until=t;
+ closeDoor(r);
  const seen=windowThreats(r),mins=Math.max(0,Math.ceil((p.shelteredUntil-t)*60));
  if(!mins&&!seen.length){
   p.shelteredUntil=0;p.state='All clear';
@@ -831,18 +866,18 @@ function flee(p){
  if(!p.escaping)note(p.name+' spotted infected and headed for shelter.');
  p.escaping=true;
  function secure(r){
-  r.until=t;
+  closeDoor(r);
   p.escaping=false;p.destination=null;p.panic=0;
   p.state='Behind closed doors';
   p.facing=r.out*Math.PI/2;p.shelteredUntil=t+1;
   note(p.name+' took cover in the '+(r===rooms[0]?'house':site().toLowerCase())+' and shut the door.');
  }
- if(room&&!occupied(room)){secure(room);return true}
+ if(room&&!room.broken&&!occupied(room)){secure(room);return true}
  const stride=(.94+p.skill[2]*.01)*(p.energy<10?.55:1);
  const entrance=r=>({x:r.x,y:r.y+r.out*.25});
  const danger=r=>active.some(z=>dist(z,entrance(r))<1.6);
  const cost=r=>dist(p,entrance(r))+(danger(r)?20:0);
- const safe=rooms.filter(r=>!occupied(r)).sort((a,b)=>cost(a)-cost(b));
+ const safe=rooms.filter(r=>!r.broken&&!occupied(r)).sort((a,b)=>cost(a)-cost(b));
  if(!safe.includes(p.destination)||danger(p.destination))p.destination=safe[0];
  const goal=p.destination;
  let target;
@@ -863,6 +898,7 @@ function flee(p){
  }else{
   // Both interiors compromised. Stay mobile and check for a safe room next tick.
   const z=active.slice().sort((a,b)=>dist(p,a)-dist(p,b))[0];
+  if(!z){p.escaping=false;p.state="No intact shelter";return false}
   target=room?entrance(room):{x:clamp(2*p.x-z.x,-22,22),y:clamp(2*p.y-z.y,-16,28)}
  }
  const x=p.x,y=p.y;
@@ -896,11 +932,16 @@ function localTick(){
  const cues=infected.length?signals():[],sight=6-3.5*darkness();
  if(!frozen)for(let a of infected){
  a.age+=.25;
- let target=investigate(a,live,cues,sight);
+ const pressing=buildings().find(r=>!r.broken&&r.until<=t&&atDoor(a,r)&&infected.filter(z=>atDoor(z,r)).length>=3);
+ let target;
+ if(pressing){a.reason='POUNDING';target={x:pressing.x,y:pressing.y+pressing.out*.25}}
+ else if(a.reason==='BREACH'&&a.last?.until>t&&dist(a,a.last)>.3)target=a.last;
+ else target=investigate(a,live,cues,sight);
  if(target)move(a,target.x,target.y,a.age<4?.68:.16);
  else move(a,a.x+rng()-.5,a.y+rng()-.5,.71)
  for(let p of live)if(p!==bus&&!hidden(p)&&touches(a,p))bitten(p)
  }
+ doorPressure();
  let lead=live.find(p=>p.i===dog.owner&&p!==bus)||live.find(p=>p!==bus);
  if(dog.species==='Cat')move(dog,roomX(-3)+2*Math.cos(t*.6),-3+1.7*Math.sin(t*.6),.25);
  else if(dog.species&&lead)move(dog,lead.x+.85,lead.y+.6,.8);
@@ -959,7 +1000,7 @@ function localTick(){
  if(p.work>=jobs[j][2])finish(p)
  }
  // Close the door again if another survivor crossed during this tick.
- for(const r of buildings())if(live.some(p=>!p.gone&&p.shelteredUntil&&indoors(p,r)))r.until=t;
+ for(const r of buildings())if(live.some(p=>!p.gone&&p.shelteredUntil&&indoors(p,r)))closeDoor(r);
  if(!frozen)for(let p of live){
   if(p.gone||p===bus||hidden(p)||p.bite)continue;
   if(infected.some(a=>touches(p,a)))bitten(p)
@@ -988,7 +1029,8 @@ function update(){
   b.className=settings[key]?'active':'';b.disabled=end
  }
  let active=signals();
- $('alert').textContent=(active.length?active.map(a=>a.reason.toLowerCase()).filter((a,i,l)=>l.indexOf(a)===i).join(' · '):'No signals')+'  /  '+infected.filter(a=>a.reason).length+' alerted • Stress '+Math.round(stress*100)+'%';
+ const warnings=buildings().map(r=>(r.out===1?'House':'Shop')+(r.broken?' door broken':r.since!=null?' breach in '+Math.ceil((r.since+.5-t)*60)+' min':'')).filter(s=>s.includes(' '));
+ $('alert').textContent=(warnings.length?warnings.join(' · ')+' / ':'')+(active.length?active.map(a=>a.reason.toLowerCase()).filter((a,i,l)=>l.indexOf(a)===i).join(' · '):'No signals')+'  /  '+infected.filter(a=>a.reason).length+' alerted • Stress '+Math.round(stress*100)+'%';
  let p=people[sel];$('who').textContent=p.name+' · '+p.career;
   $('status').textContent=p.state+(p.cup?' • Cup':'')+(p.plank?' • Plank':'')+(p.bite&&!p.gone?' • BITTEN · '+remaining(p)+' left':'');
  $('stock').textContent='Food '+food+'   •   Meals '+meals+'   •   Fuel '+fuel+'   •   Kits '+med;
