@@ -213,19 +213,24 @@ function drawItems(){
  }
 }
 function startingGear(roll){return roll<.1?1:0}
+// Game weights for detached homes, sampled once per household per run.
+function householdSize(roll,big=false){
+ if(big)return roll<.08?1:roll<.63?2:roll<.8?3:roll<.92?4:roll<.98?5:6;
+ return roll<.15?1:roll<.75?2:roll<.88?3:roll<.96?4:roll<.99?5:6
+}
 function createTown(previous){
  settings={horses:block===92?5:0,boats:block===51?1:0,water:10,items:looseItems(),camp:null,cars:1,channel:0,calls:[[],[],[],[]],radio:true,dropTime:-99,nextDrop:0,lights:true,quiet:false,stock:3,gear:0,history:[],cooldown:0};
  seed=(worldSeed+block*7919)%2147483646+1;
  settings.gear=startingGear(rng());
  const pool=namePool.filter(n=>!previous.some(p=>p.name===n));
- const count=block===92?6:3+Math.floor(rng()*4);
+ const count=householdSize(rng());
  const names=Array.from({length:count},()=>pool.splice(Math.floor(rng()*pool.length),1)[0]);
  sel=0;food=12+Math.floor(rng()*8);meals=9;fuel=4;med=3;events=[];bus=null;
  if(settings.gear)note("Found a firearm at home • available to adults.");
  let species=block===92?'Dog':pick(['Dog','Cat','','','']);
  dog={x:0,y:0,species,name:block===92?'Pepper':pick(['Biscuit','Mochi','Scout','Pip','Olive','Milo','Maple','Clover','Boots','Pickle']),owner:Math.floor(rng()*count)};
  people=names.map((name,i)=>{
- let child=i>=2&&rng()<.22,career=child?'Child · No job':pick(careers);
+ let child=i>0&&rng()<.22,career=child?'Child · No job':pick(careers);
  let skill=attrs.map((_,j)=>rollSkill(previous[i]?.skill[j]));
  return {uid:block*100+i,bonds:new Map(),name,i,look:i,child,career,x:roomX((i%3)*3-4),y:Math.floor(i/3)*3-3,skill,hp:100,energy:82-i*4,full:75-i*5,job:'',state:'At home',bite:0,kills:0,panic:0,immune:0}
  });
@@ -267,7 +272,7 @@ function order(p,j){
  if(j&&!allowed(p,j))return;
  if(bus===p||p.riding)return;
  p.job=j;p.work=0;p.state=j?'Heading to '+j.toLowerCase():'Choosing a task';
- if(j){let [x,y]=jobs[j];if(driving(j)||j==='Ride'){p.tx=tank().x;p.ty=3.8;return}if(j==='Climb silo'){p.tx=x;p.ty=y;return}if(j==='Build camp'||j==='Camp rest'){[x,y]=campXY();y+=1.65}
+ if(j){let [x,y]=jobs[j];if(driving(j)||j==='Ride'){p.tx=tank().x;p.ty=vehicleY();return}if(j==='Climb silo'){p.tx=x;p.ty=y;return}if(j==='Build camp'||j==='Camp rest'){[x,y]=campXY();y+=1.65}
  else if(j==="Raid")x=shopX();else if(j==="Hide"){x=18;y=block===92?-13:-3}else if(j==="Scavenge")x=marketX();else if(j!=="Drive")x=roomX(x);p.tx=x+(p.i%3-1)*.68;p.ty=y+Math.floor(p.i/3)*.66}
 }
 // Stable identities survive camp transfers. Reading relationships never advances the simulation RNG.
@@ -324,7 +329,7 @@ function finish(p){
  if(j==='Cook'&&food>=2){food-=2;let n=2+Math.floor(p.skill[6]/30);meals+=n;msg='cooked '+n+' meals.'}
  if(j==='Recover'&&!bus&&settings.cars){
   const v=tank();v.broken=false;
-  if(!fuel){v.x=pump(v.x);v.prev=v.x;fuel=4;msg='towed the vehicle to a pump and refueled.'}
+  if(!fuel){v.x=pump(v.x);v.y=8.3;v.prev=v.x;fuel=4;msg='towed the vehicle to a pump and refueled.'}
   else msg='repaired the vehicle.'
  }
  if(j==='Raid'){
@@ -404,6 +409,7 @@ function move(p,x,y,v){
   }
  }
  const next=waypoint(p,goal),k=Math.min(1,v/(dist(p,next)||1));
+ if(k>0&&dist(p,next)>.001)p.heading=Math.atan2(next.y-p.y,next.x-p.x);
  p.x+=(next.x-p.x)*k;p.y+=(next.y-p.y)*k
 }
 function atDoor(z,r){
@@ -502,6 +508,8 @@ function campXY(id=block){
  if(id===124)return [-17,-31];
  if(id===110)return [11,-5];
  if(id===92)return [0,25];
+ if(id===72||id===73)return [0,20];
+ if(id===144)return [-6,18];
  return [marketXFor(id)===0?6:0,10]
 }
 function marketXFor(id){return id===72?-8:id===92?10:[10,-10,0,6,-6,12][id%6]}
@@ -698,14 +706,20 @@ function landmarkView(id,x,y,z){
 $('rail').onclick=()=>landmarkView(144,24,-14,.54);
 $('stable').onclick=()=>landmarkView(92,0,45,.86);
 $('pier').onclick=()=>landmarkView(51,-24,12,.84);
-function horseModel(x,y,col){
+function patrolPose(a){
+ // The model faces local +Y. Rotate that axis onto the tangent of the patrol path.
+ return {x:15*Math.cos(a),y:45+11*Math.sin(a),heading:Math.atan2(15*Math.sin(a),11*Math.cos(a))}
+}
+function horseModel(x,y,col,gait=0){
  box(x,y,1,.72,1.74,.65,col);
  limb([x,y+.6,1.4],[x,y+.99,2.03],.25,col);
  box(x,y+1.19,1.89,.45,.69,.42,col);
  for(let s of [-1,1]){
   box(x+s*.14,y+.95,2.27,.08,.14,.24,col);
   for(let j of [-1,1]){
-   box(x+s*.25,y+j*.63,.08,.14,.16,1,col);box(x+s*.25,y+j*.63,.04,.17,.21,.19,'#352928')
+   const step=s*j*gait,hoof=y+j*.63+.29*step,lift=.15*Math.max(0,step);
+   limb([x+s*.25,y+j*.63,1.1],[x+s*.25,hoof,.17+lift],.085,col);
+   box(x+s*.25,hoof,.04+lift,.17,.21,.19,'#352928')
   }
  }
  box(x,y,1.59,.79,.76,.13,'#493532');limb([x,y-.84,1.42],[x,y-1.06,.46],.11,'#382723')
@@ -718,8 +732,17 @@ function mountedUnit(){
  for(let x=-10;x<=10;x+=2)box(x,51,.1,.17,.17,1.5,'#fff1d0');
  for(let z of [.6,1.3])box(0,51,z,20,.12,.12,'#eee1bf');
  for(let i=0;i<2;i++){
-  let a=t*.35+i*Math.PI,x=14*Math.cos(a),y=45+10*Math.sin(a);
-  horseModel(x,y,'#8d5639');box(x,y,1.72,.56,.47,.68,'#274257');gem(x,y,2.65,.25,.26,'#c69770');box(x,y,2.84,.52,.53,.15,'#263049');
+  const clock=Math.max(0,t-(run?.25-Math.min(acc,.25):0)),a=clock*.35+i*Math.PI;
+  const pose=patrolPose(a),{x,y}=pose;
+  local(x,y,pose.heading,()=>{
+   const x=0,y=0;
+  horseModel(x,y,'#8d5639',Math.sin(clock*7));box(x,y,1.72,.56,.47,.68,'#274257');gem(x,y,2.65,.25,.26,'#c69770');box(x,y,2.84,.52,.53,.15,'#263049');
+   box(0,.26,2.82,.41,.24,.07,'#263049');
+   for(let side of [-1,1]){
+    limb([side*.2,0,2.25],[side*.17,.53,1.91],.085,'#274257');
+    limb([side*.22,0,1.8],[side*.42,.14,1.16],.11,'#262934')
+   }
+  });
   if(!frozen&&infected.some(z=>Math.hypot(z.x-x,z.y-y)<9)&&show)tag(x,y,3.5,'PATROL · INFECTED','#ff8368')
  }
  if(show)tag(-5,42,6.6,'MOUNTED POLICE · '+settings.horses+' HORSES')
@@ -854,13 +877,25 @@ function busPosition(extra=0){
  const v=tank();
  return bus&&v.prev!=null?v.prev+(v.x-v.prev)*clamp(extra*4,0,1):v.x
 }
-function pump(x){return x<0?-20:20}
+// Coordinates refer to pull-off centers on the south shoulder of the main road.
+function stationLots(id=block){
+ if([92,72,73].includes(id))return [0];
+ if(id===144)return [0];
+ if(id===124)return [19];
+ if(id===51)return [21];
+ return special(id)?[-22,22]:[-24,24]
+}
+function pump(x){return stationLots().reduce((a,b)=>Math.abs(x-a)<Math.abs(x-b)?a:b)}
+function vehicleY(extra=.25){
+ const v=tank(),y=v.y??3.8;
+ return bus&&v.prevY!=null?v.prevY+(y-v.prevY)*clamp(extra*4,0,1):y
+}
 const driving=j=>['Drive','Drive to shop','Refuel','Recover'].includes(j);
 function park(reason,task=''){
  const v=tank(),driver=bus;bus=null;
  v.prev=v.x;
  for(const p of people)if(p.riding||p===driver){
-  p.riding=false;p.x=v.x+(p.i%3-1)*.65;p.y=5.2;p.oldX=p.x;p.oldY=p.y;
+  p.riding=false;p.x=v.x+(p.i%3-1)*.65;p.y=vehicleY()+1.4;p.oldX=p.x;p.oldY=p.y;
   order(p,!p.child&&task&&(p===driver||task==='Scavenge')?task:'');
   if(!p.job)p.state=reason
  }
@@ -869,7 +904,7 @@ function park(reason,task=''){
 function startRide(p){
  const v=tank();
  if(bus||!settings.cars||!fuel||v.broken){order(p,'');return}
- bus=p;v.prev=v.x;
+ bus=p;v.prev=v.x;v.prevY=v.y??3.8;
  v.task=p.job==='Refuel'?'':p.job==='Drive to shop'?'Raid':Math.abs(v.x-marketX())<.5&&settings.stock?'Raid':'Scavenge';
  v.goal=v.task==='Raid'?shopX():marketX();
  v.stop=!v.task||fuel<=2||fuel*14<=Math.abs(v.goal-v.x)+Math.abs(v.goal-pump(v.goal))?pump(v.x):null;
@@ -877,13 +912,13 @@ function startRide(p){
  note(p.name+' driving to '+(v.stop!=null?'fuel station':v.task==='Raid'?site():'market'))
 }
 function roadTick(){
- const v=tank();v.prev=v.x;
+ const v=tank();v.prev=v.x;v.prevY=v.y??3.8;
  const seats=v.kind==='Bus'?7:3;
  let n=people.filter(o=>o.riding).length;
  for(const q of people){
   if(n>=seats)break;
   if(q===bus||q.gone||q.bite||q.height||q.shelteredUntil||q.riding||q.escaping||buildings().some(r=>indoors(q,r)))continue;
-  if(dist(q,{x:v.x,y:3.8})>(q.job==='Ride'?3:2.4)||q.job!=='Ride'&&q.job!==v.task&&q.job!=='Scavenge'&&q.job!=='Raid')continue;
+  if(dist(q,{x:v.x,y:vehicleY()})>(q.job==='Ride'?3:2.4)||q.job!=='Ride'&&q.job!==v.task&&q.job!=='Scavenge'&&q.job!=='Raid')continue;
   q.riding=true;q.job='Ride';q.state='Passenger • '+bus.name;n++;note(bus.name+' picked up '+q.name)
  }
  if(v.board>0){v.board--;return}
@@ -899,25 +934,31 @@ function roadTick(){
  if(Math.abs(dx)>.001){
   v.dir=Math.sign(dx);
   const d=Math.min(Math.abs(dx),3+bus.skill[5]*.035,fuel*14);
-  v.x+=v.dir*d;fuel=Math.max(0,Math.round((fuel-d/14)*10000)/10000);
-  for(const p of people)if(p===bus||p.riding){p.x=v.x;p.y=3.8}
+  v.x+=v.dir*d;
+  const approach=v.stop==null?0:clamp(1-Math.abs(goal-v.x)/7,0,1);
+  v.y=3.8+4.5*approach;
+  fuel=Math.max(0,Math.round((fuel-d/14)*10000)/10000);
+  for(const p of people)if(p===bus||p.riding){p.x=v.x;p.y=v.y}
   bus.state=(v.stop!=null?'To fuel station':v.task==='Raid'?'To '+site():'To market')+' • '+n+' aboard';
   if(rng()<.016){v.broken=true;return park('Breakdown • Recover required')}
   if(Math.abs(goal-v.x)>.001&&!fuel)return park('Out of gas • Recover required');
   return
  }
- if(v.stop!=null){v.wait=2;bus.state='Filling tank';return}
+ if(v.stop!=null){v.y=8.3;v.wait=2;bus.state='Filling tank';return}
  park(v.task==='Raid'?'Parked at '+site():'Parked at market',v.task)
 }
 function pumps(){
- for(const x of [-20,20]){
-  box(x,6.9,.06,4.6,2.6,.09,'#b5aaa0');
-  for(let a of [-1,1]){
-   box(x+a,7,.15,.72,.58,1.4,'#be3d30');box(x+a,7,1,.8,.65,.7,'#eee5ce');
-   box(x+a,6.65,1.2,.55,.06,.3,'#263639');box(x+a*1.85,7,.12,.14,.14,2.8,'#dad9ca')
+ for(const x of stationLots()){
+  box(x,9.05,.05,9.4,5.4,.055,'#aaa391');
+  for(const a of [-1,1]){
+   strip(x+a*3,8.25,x+a*7,5.3,2.7,'#aaa391',.11);
+   box(x+a*1.1,10.55,.11,.72,.58,1.4,'#be3d30');
+   box(x+a*1.1,10.55,1,.8,.65,.7,'#eee5ce');
+   box(x+a*1.1,10.2,1.2,.55,.06,.3,'#263639');
+   box(x+a*2.15,10.8,.11,.14,.14,3.1,'#dad9ca')
   }
-  box(x,7,2.9,4.6,2.45,.26,'#ce4930');box(x,7,3.16,4.6,2.45,.12,'#fff3ce');
-  if(show&&zoom>.33)tag(x,7,3.55,'GAS','#ffdc78')
+  box(x,10,3.2,5.4,3.4,.26,'#ce4930');box(x,10,3.46,5.4,3.4,.12,'#fff3ce');
+  if(show&&zoom>.33)tag(x,10,3.9,'GAS','#ffdc78')
  }
 }
 function signals(){
@@ -930,8 +971,8 @@ function signals(){
  if(settings.lights)emit(layout(),-3,'LAMPS',night*21,true);
  if(bus){
   const x=busPosition();
-  emit(x,3.8,'ENGINE',29);
-  emit(x+6*tank().dir,3.8,'HEADLIGHTS',night*26,true)
+  emit(x,vehicleY(),'ENGINE',29);
+  emit(x+6*tank().dir,vehicleY(),'HEADLIGHTS',night*26,true)
  }
  for(const p of people){
   if(p.gone||p.riding||p===bus)continue;
@@ -1404,7 +1445,7 @@ function drawPerson(p,undead=false,base=0){
  let running=p.state==='Running away';
  let walking=running|| (undead?!frozen:p.state.startsWith('Walking')||p.panic>t),sit=p.state==='Rest'||p.state==='Camp rest'||base>0;
  let phase=walking?Math.sin(tickTime*(running?14:9)+i)*(running?.43:.29):0;
- let dir=undead?0:(running||p.shelteredUntil)?p.facing:Math.atan2((p.ty??y+1)-y,(p.tx??x)-x),a=Math.cos(dir),b=Math.sin(dir);
+ let dir=(undead||walking)&&p.heading!=null?p.heading:undead?0:(running||p.shelteredUntil)?p.facing:Math.atan2((p.ty??y+1)-y,(p.tx??x)-x),a=Math.cos(dir),b=Math.sin(dir);
  function pt(u,v,z){return [x+a*u-b*v,y+b*u+a*v,z+base]}
  let hip=sit?.55:.87;
  box(x+.18,y-.12,base+.025,.64,.39,0,'#655e50');
@@ -1668,7 +1709,7 @@ function district(){
   }
  }
  if(id===0&&urban){
-  box(-14,4,.02,1.3,1.3,9,'#c4bdb0');gem(-14,4,9,2.15,.95,'#d3c9b9');box(-14,4,9,.13,.13,3,'#453e39')
+  local(-26,-4,0,()=>{box(0,0,.02,1.3,1.3,9,'#c4bdb0');gem(0,0,9,2.15,.95,'#d3c9b9');box(0,0,9,.13,.13,3,'#453e39')})
  }
  if(show&&zoom<.65)tag(0,-11,3,wood?'BRIDLEWOOD  •  CEDAR GROVE':hill?'ROSE HILL  •  NE 85TH ST':title(block).toUpperCase())
 }
@@ -1787,26 +1828,27 @@ function lot(x,y,rot,k,big=false){
 }
 function loopPlan(){
  const r=randomStream(1345),Y=42;
+ const bend=a=>Math.sin(a)<0?4+38*(1+Math.sin(a))*clamp((Math.abs(Math.cos(a))-.4)/.3,0,1):Y+38*Math.sin(a);
  // The loop is tangent to the active home's driveway.
  for(let i=0;i<100;i++){
   let a=i*TAU/100,b=(i+1.07)*TAU/100;
-  strip(46*Math.cos(a),Y+38*Math.sin(a),46*Math.cos(b),Y+38*Math.sin(b),6.5,'#b2ac92',.02)
+  strip(46*Math.cos(a),bend(a),46*Math.cos(b),bend(b),6.5,'#b2ac92',.02)
  }
  for(let i=0;i<100;i++){
   let a=i*TAU/100,b=(i+1.08)*TAU/100;
-  strip(46*Math.cos(a),Y+38*Math.sin(a),46*Math.cos(b),Y+38*Math.sin(b),5.2,'#55585a',.031)
+  strip(46*Math.cos(a),bend(a),46*Math.cos(b),bend(b),5.2,'#55585a',.031)
  }
  road(-110,42,-45,42,5);
  for(let i=0;i<20;i++){
   if([0,15,5].includes(i))continue;
   let a=i*TAU/20,x=57*Math.sin(a),y=Y-49*Math.cos(a);
-  strip(x,y,46*Math.sin(a),Y-38*Math.cos(a),2.8,'#aa9e89',.024);
+  strip(x,y,46*Math.sin(a),bend(a-Math.PI/2),2.8,'#aa9e89',.024);
   lot(x,y,a,i+17,i%3!==1);
   if(i%2)fir(x-7*Math.cos(a),y-7*Math.sin(a),8+r()*4)
  }
  for(let i=1;i<=11;i++){
   let a=i*TAU/12,x=35*Math.sin(a),y=Y-27*Math.cos(a);
-  strip(x,y,46*Math.sin(a),Y-38*Math.cos(a),2.7,'#b8ac97',.024);
+  strip(x,y,46*Math.sin(a),bend(a-Math.PI/2),2.7,'#b8ac97',.024);
   lot(x,y,a+Math.PI,59+i,i%3===0)
  }
  for(let j=0;j<600;j++){
@@ -1844,7 +1886,7 @@ function rosePlan(){
     }
     strip(a-5.4,y+5,a-5.4,y+25,.27,'#584a37',.05)
    }
-   if(r()>.3)car(x-12,y+1,i+j+15)
+   if(r()>.3&&j!==0)car(x-12,y+1,i+j+15)
   }
  }
  for(let i=-5;i<=5;i++){
@@ -1908,7 +1950,8 @@ function skyline(){
  if(sea)waterfront();
  for(let i=-5;i<=5;i++){
   let x=i*22+11;
-  if(!sea||x>-47)road(x,-110,x,110,5.6,i===1);
+  if(Math.abs(x)===11){road(x,-110,x,-18,5.6);road(x,26,x,110,5.6)}
+  else if(!sea||x>-47)road(x,-110,x,110,5.6,i===1);
   road(sea?-48:-120,i*22+4,114,i*22+4,5.3,i===0)
  }
  for(let i=sea?-1:-4;i<=4;i++)for(let j=-4;j<=3;j++){
@@ -1923,7 +1966,7 @@ function skyline(){
   else if(sea&&i===-1&&j===-2){tower(x,y,12,12,31,1,false);tower(x,y,9,9,36,2,false);box(x,y,36,.2,.2,5,'#ece7cb')}
   else if(!red&&k%4===0){tower(x-3.7,y,6.5,13,h,k,true);tower(x+3.7,y,6.5,13,h*.74,k+1,true)}
   else tower(x,y,11+r()*3,10+r()*4,h,k,belle||red||h>20);
-  if(r()<.65)car(x,y+9.7,k);
+  if(r()<.65&&j!==0)car(x,y+9.7,k);
   if(k%2)tree(x+7,y+7,k);
   if(i===1||j===0)crossingLines(x+11,y+11,4.5)
  }
@@ -1977,14 +2020,14 @@ function stadium(x,y,baseball){
 function freight(){
  railYard();
  waterfront();
- for(let x of [-45,-2,24,52])road(x,-110,x,110,6,true);
+ for(let x of [-45,24,52])road(x,-110,x,110,6,true);road(-2,-110,-2,-15,6,true);
  for(let y of [-55,4,52])road(-46,y,105,y,5);
  for(let x=32;x<46;x+=3){
   for(let i of [-.8,.8])box(x+i,0,.065,.18,185,.12,'#464643');
   for(let j=-70;j<=70;j+=2)box(x,j,.04,2.6,.4,.06,'#7e5e48')
  }
  for(let i=0;i<11;i++)for(let j=0;j<5;j++){
-  let y=i*8-40,x=-39+j*5;
+  let y=i*8-40,x=-39+j*5;if(Math.abs(y-4)<5)continue;
   box(x,y,.08,4.66,2.7,1.9+((i+j)%3)*1.7,['#9a4436','#3d707b','#c78e42','#b4aea4'][(i+j*3)%4])
  }
  for(let y of [-30,0,29]){
@@ -2038,7 +2081,7 @@ function registerHome(x,y,w,d,angle,height=0,big=false){
  const rand=randomStream(seedKey),rows=[];
  const type=!height?(big?'Large house':'House'):height>=28?'Skyscraper':'Apartments';
  for(let f=0;f<floors;f++){
-  const count=height?4+Math.floor(rand()*3):big?4+Math.floor(rand()*3):1+Math.floor(rand()*3);
+  const count=height?4+Math.floor(rand()*3):householdSize(rand(),big);
   const names=namePool.slice(),row=[];
   for(let i=0;i<count;i++){
    const child=i>0&&rand()<.22;
@@ -2218,15 +2261,15 @@ function drawSector(){
 }
 function world(){
  let selected=people[sel],target=selected.z||selected;
- let bx=busPosition(run?acc:.25);
- if(tracking){cx=selected===bus?bx:target.x;cy=selected===bus?3.8:target.y;cy-=.85}
+ let bx=busPosition(run?acc:.25),by=vehicleY(run?acc:.25);
+ if(tracking){cx=selected===bus?bx:target.x;cy=selected===bus?by:target.y;cy-=.85}
  C=Math.cos(angle);S=Math.sin(angle);U=Math.sin(pitch);V=Math.cos(pitch);K=zoom*43;labels=[];spots=[];
  landscape();
  neighborsView();
  facilities();
  extras();shelter();drawItems();for(const r of buildings())drawDoor(r);pumps();if(settings.cars){
- local(bx,3.8,tank().dir<0?Math.PI:0,()=>vehicle(0,0));
- if(show&&zoom>.4&&!bus)tag(bx,3.8,2,tank().broken?'BREAKDOWN':!fuel?'EMPTY':tank().kind+' · '+Math.round(fuel*25)+'%')
+ local(bx,by,bus&&tank().prev!==tank().x?Math.atan2(tank().y-tank().prevY,tank().x-tank().prev):tank().dir<0?Math.PI:0,()=>vehicle(0,0));
+ if(show&&zoom>.4&&!bus)tag(bx,by,2,tank().broken?'BREAKDOWN':!fuel?'EMPTY':tank().kind+' · '+Math.round(fuel*25)+'%')
  }drawRelief();
  let mx=marketX();box(mx,9.7,0,6,4,.1,'#c5b69d');
  for(let i=0;i<5;i++){box(mx-2+i,10,.11,.94,1,.9,'#986336');gem(mx-2+i,10,1.09,.34,.31,i%2?'#c4422a':'#8eaa3c')}
@@ -2234,7 +2277,8 @@ function world(){
  for(let p of people)if(!p.gone&&!p.riding&&p!==bus)human(p,false,p.height||0);
  for(let a of infected)human(a,true);
  if(dog.species){
- let {x,y}=dog;
+ local(dog.x,dog.y,dog.heading||0,()=>{
+ const x=0,y=0;
  if(dog.species==='Cat'){
  box(x,y,.2,.57,.26,.25,'#69605a');box(x+.24,y,.38,.25,.29,.23,'#99918a');
  for(let j of [-1,1]){gem(x+.24,y+j*.1,.64,.07,.115,'#63574d');for(let k of [-1,1])box(x+k*.2,y+j*.09,.015,.08,.07,.22,'#e2d5c9')}
@@ -2242,7 +2286,8 @@ function world(){
  }else{box(x,y,.32,.74,.35,.32,'#9f5428');box(x+.33,y,.51,.35,.36,.35,'#ce8447');box(x+.55,y,.53,.16,.25,.16,'#392a1f');
  for(let j of [-1,1]){box(x+.27,y+j*.18,.59,.18,.07,.27,'#402d22');for(let k of [-1,1])box(x+k*.27,y+j*.12,.03,.09,.09,.33,'#e5bb86')}
  }
- if(show&&zoom>1.3)tag(x,y,1.1,dog.name.toUpperCase()+(dog.species==='Dog'&&!frozen&&infected.some(a=>dist(a,dog)<3)?' !':''),'#fff7cb',1)
+ });
+ if(show&&zoom>1.3)tag(dog.x,dog.y,1.1,dog.name.toUpperCase()+(dog.species==='Dog'&&!frozen&&infected.some(a=>dist(a,dog)<3)?' !':''),'#fff7cb',1)
  }
  c.putImageData(img,0,0);
  let night=darkness();
